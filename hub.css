@@ -601,6 +601,88 @@ select {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
+/* ====== 定制封面 0：困兽犹斗 · 日德兰海战 ====== */
+.art-jutland {
+  background: linear-gradient(148deg, #0b192c 0%, #132c4c 52%, #0a1626 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.jt-sea-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.08) brightness(0.92);
+}
+
+.jt-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  background-image:
+    linear-gradient(30deg, rgba(227, 192, 107, 0.28) 1px, transparent 1px),
+    linear-gradient(150deg, rgba(227, 192, 107, 0.28) 1px, transparent 1px);
+  background-size: 28px 48px, 28px 48px;
+}
+
+.jt-arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+.jt-ships {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+}
+
+.jt-ship {
+  position: absolute;
+  width: 48%;
+  height: auto;
+  filter: drop-shadow(0 8px 14px rgba(2, 8, 18, 0.85));
+  transition: transform 0.42s var(--ease);
+}
+
+.jt-ship.de {
+  left: 7%;
+  bottom: 22%;
+  transform: rotate(-16deg);
+}
+
+.jt-ship.gb {
+  right: 7%;
+  top: 24%;
+  transform: rotate(164deg);
+}
+
+.game-card:hover .jt-ship.de {
+  transform: translate(5px, -3px) rotate(-18deg) scale(1.04);
+}
+
+.game-card:hover .jt-ship.gb {
+  transform: translate(-5px, 3px) rotate(162deg) scale(1.04);
+}
+
+.jt-tag {
+  position: absolute;
+  bottom: 11px;
+  right: 14px;
+  z-index: 3;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  color: rgba(246, 227, 174, 0.88);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
 /* ====== 定制封面 1：墨韵象棋 ====== */
 .art-xiangqi {
   background:

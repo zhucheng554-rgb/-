@@ -22,6 +22,29 @@ window.HUB_CONFIG = {
 
 window.GAMES_CATALOG = [
   {
+    id: 'jutland',
+    issue: '04',
+    title: '困兽犹斗 · 日德兰海战',
+    subtitle: 'The Beast in Cage · 1916 六角格海战兵棋',
+    url: './jutland/index.html',
+    category: '战棋兵棋',
+    kind: 'game',
+    featured: true,
+    badge: '最新力作',
+    date: '2027-01',
+    players: '人机 AI / 双人同屏',
+    duration: '15–40 分钟',
+    accent: '#1E4E79',
+    coverType: 'jutland',
+    summary: '忠实还原千伏工作室经典桌游兵棋《困兽犹斗》，180 格北海海图、60 枚舰队与雨雾算子、抢 T 字舷侧火力、鱼雷逼迫转向、昼夜更替与全 5 条可选规则，内置两档海战战术 AI。',
+    highlights: [
+      '100% 忠实原版 9 回合交互式「主移→反移→反炮→主炮→整理」机制与 CRT 裁定表',
+      '高清北海海图 Canvas、曳光弹与鱼雷轨迹特效、内置双面辅助卡速查弹窗',
+      '支持推荐历史初设一键开战、自定义初设、双人同屏及「副官 / 司令」两档 AI'
+    ],
+    tags: ['六角格兵棋', '日德兰海战', '战术 AI', '可选规则']
+  },
+  {
     id: 'xiangqi',
     issue: '01',
     title: '墨韵象棋',
@@ -30,7 +53,7 @@ window.GAMES_CATALOG = [
     category: '策略棋牌',
     kind: 'game',
     featured: true,
-    badge: '最新上架',
+    badge: '人气推荐',
     date: '2027-01',
     players: '单人 / 双人同屏',
     duration: '10–25 分钟',

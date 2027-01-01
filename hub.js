@@ -81,6 +81,24 @@
   function renderCoverMarkup(item) {
     var type = item.coverType || 'emoji';
 
+    if (type === 'jutland') {
+      return (
+        '<div class="card-cover art-jutland">' +
+          '<img class="jt-sea-bg" src="./jutland/assets/sea_day.jpg" alt="" loading="lazy" draggable="false">' +
+          '<div class="jt-grid" aria-hidden="true"></div>' +
+          '<svg class="jt-arc" viewBox="0 0 320 200" aria-hidden="true">' +
+            '<path d="M98 122 Q160 66 224 78" fill="none" stroke="#f4d37e" stroke-width="2" stroke-dasharray="5 4" opacity=".92"/>' +
+            '<circle cx="224" cy="78" r="5" fill="#ff7d57" opacity=".95"/>' +
+          '</svg>' +
+          '<div class="jt-ships" aria-hidden="true">' +
+            '<img class="jt-ship de" src="./jutland/assets/de_capital.png" alt="" loading="lazy" draggable="false">' +
+            '<img class="jt-ship gb" src="./jutland/assets/gb_capital.png" alt="" loading="lazy" draggable="false">' +
+          '</div>' +
+          '<span class="jt-tag" aria-hidden="true">NORTH SEA · 1916</span>' +
+        '</div>'
+      );
+    }
+
     if (type === 'xiangqi') {
       return (
         '<div class="card-cover art-xiangqi">' +
