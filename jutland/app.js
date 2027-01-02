@@ -766,7 +766,8 @@
     view: { zoom: 1, panX: 0, panY: 0 },
     cssW: 0, cssH: 0, fit: 30,
     effects: [], callouts: [], hoverHex: null, hoverPetal: null,
-    drag: { down: false, button: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false },
+    drag: { down: false, button: -1, pointerId: null, pointerType: 'mouse', startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false },
+    sheetOpen: false, sheetView: 'dossier', lastMobLayout: null,
     gameToken: 0, aiTimer: null,
     lastKey: '', lastIsNight: false, lastLogSig: '',
     toastTimer: null, bannerTimer: null,
@@ -803,18 +804,44 @@
     try { ZONE_CAND_CACHE[kk] = D.getZoneCandidates(kk) || []; } catch (e) { ZONE_CAND_CACHE[kk] = []; }
   }
 
+  function isMobileLayout() { return window.innerWidth < 1024; }
+  function isTouchUi() {
+    return window.innerWidth < 1024 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  }
+  function viewCenterY() {
+    var land = isMobileLayout() && app.cssH <= 500;
+    return app.cssH / 2 - (land ? 22 : 0);
+  }
   function fitScale() {
-    var padY = app.cssH > 520 ? 104 : 64;
-    var availH = Math.max(app.cssH * 0.68, app.cssH - padY);
-    return Math.min(app.cssW / 24.6, availH / 23.6) * app.view.zoom;
+    var mob = isMobileLayout();
+    var land = mob && app.cssH <= 500;
+    var padX = mob ? 8 : 0;
+    var padY = land ? 104 : (mob ? 76 : (app.cssH > 520 ? 104 : 64));
+    var availW = Math.max(200, app.cssW - padX);
+    var availH = Math.max(app.cssH * 0.66, app.cssH - padY);
+    return Math.min(availW / (mob ? 24.2 : 24.6), availH / 23.6) * app.view.zoom;
+  }
+  function zoomBy(factor, anchorX, anchorY) {
+    var ax = anchorX != null ? anchorX : app.cssW / 2;
+    var ay = anchorY != null ? anchorY : viewCenterY();
+    var oldZoom = app.view.zoom;
+    var nz = clamp(oldZoom * factor, 0.8, 2.8);
+    if (Math.abs(nz - oldZoom) < 0.0005) return;
+    var sOld = fitScale(), cyBase = viewCenterY();
+    var wx = CX + (ax - app.cssW / 2 - app.view.panX) / sOld;
+    var wy = CY + (ay - cyBase - app.view.panY) / sOld;
+    app.view.zoom = nz;
+    var sNew = fitScale();
+    app.view.panX = ax - app.cssW / 2 - (wx - CX) * sNew;
+    app.view.panY = ay - cyBase - (wy - CY) * sNew;
   }
   function w2s(x, y) {
     var s = app.fit;
-    return [app.cssW / 2 + app.view.panX + (x - CX) * s, app.cssH / 2 + app.view.panY + (y - CY) * s];
+    return [app.cssW / 2 + app.view.panX + (x - CX) * s, viewCenterY() + app.view.panY + (y - CY) * s];
   }
   function s2w(sx, sy) {
     var s = app.fit || 1;
-    return [CX + (sx - app.cssW / 2 - app.view.panX) / s, CY + (sy - app.cssH / 2 - app.view.panY) / s];
+    return [CX + (sx - app.cssW / 2 - app.view.panX) / s, CY + (sy - viewCenterY() - app.view.panY) / s];
   }
   function hexCenter(col, row) {
     var p = D.hexToPixel(col, row, 1);
@@ -822,7 +849,7 @@
   }
   function screenToHex(sx, sy) {
     var s = app.fit || 1;
-    var cx0 = app.cssW / 2 + app.view.panX, cy0 = app.cssH / 2 + app.view.panY;
+    var cx0 = app.cssW / 2 + app.view.panX, cy0 = viewCenterY() + app.view.panY;
     var best = null, bestD = Infinity, lim = s * 0.97;
     for (var i = 0; i < hexList.length; i++) {
       var h = hexList[i];
@@ -1498,8 +1525,11 @@
     if (!u || u.status !== 'board' || u.side !== st.activeSide) return [];
     var pos = getUnitScreenPos(u, st, s), cx = pos.x, cy = pos.y;
     var out = [];
-    var rDist = (app.facingPickerOpen ? (s * 1.15) : (s * 1.05)) * pos.scale;
-    var hitR = Math.max(14, s * 0.36);
+    var touch = isTouchUi();
+    var rDist = (app.facingPickerOpen
+      ? Math.max(touch ? 34 : 28, s * (touch ? 1.38 : 1.15))
+      : Math.max(touch ? 28 : 24, s * (touch ? 1.22 : 1.05))) * pos.scale;
+    var hitR = Math.max(touch ? 15 : 14, s * (touch ? 0.40 : 0.36));
 
     if (app.facingPickerOpen) {
       // Full on-ship 6-way compass for in-place turn
@@ -1536,10 +1566,11 @@
   function hitTestFacingPetal(sx, sy) {
     var petals = getActivePetals(app.fit || 30);
     var best = null, bestD = Infinity;
+    var pad = isTouchUi() ? 1.28 : 1.12;
     for (var i = 0; i < petals.length; i++) {
       var pt = petals[i];
       var d = Math.hypot(sx - pt.x, sy - pt.y);
-      if (d <= pt.r * 1.12 && d < bestD) { bestD = d; best = pt; }
+      if (d <= pt.r * pad && d < bestD) { bestD = d; best = pt; }
     }
     return best;
   }
@@ -1569,16 +1600,19 @@
         : ('rgba(246,216,138,' + (isHov ? 1 : (0.7 + 0.25 * pulse)).toFixed(3) + ')');
       ctx.stroke();
 
-      // Directional arrow inside petal (top half — never touches label even when pointing South!)
+      // Unmistakable elongated directional arrow inside petal (never suffers from equilateral triangle illusion!)
       var ang = Math.atan2(pt.vy, pt.vx);
       ctx.save();
-      ctx.translate(pt.x, pt.y - rad * 0.30);
+      ctx.translate(pt.x, pt.y - rad * 0.28);
       ctx.rotate(ang);
       ctx.beginPath();
-      ctx.moveTo(rad * 0.32, 0);
-      ctx.lineTo(-rad * 0.16, rad * 0.24);
-      ctx.lineTo(-rad * 0.04, 0);
-      ctx.lineTo(-rad * 0.16, -rad * 0.24);
+      ctx.moveTo(rad * 0.40, 0);
+      ctx.lineTo(-rad * 0.04, rad * 0.22);
+      ctx.lineTo(-rad * 0.04, rad * 0.08);
+      ctx.lineTo(-rad * 0.34, rad * 0.08);
+      ctx.lineTo(-rad * 0.34, -rad * 0.08);
+      ctx.lineTo(-rad * 0.04, -rad * 0.08);
+      ctx.lineTo(-rad * 0.04, -rad * 0.22);
       ctx.closePath();
       ctx.fillStyle = isFree ? '#b9ffe0' : '#ffe6a6';
       ctx.fill();
@@ -2232,15 +2266,56 @@
   function cacheEls() {
     [
       'turnBadge', 'dayNightBadge', 'windBadge', 'windArrow', 'windDirText', 'phaseBadge', 'scoreDe', 'scoreGb', 'scoreDiff', 'btnNewGame', 'btnAid', 'btnSound',
-      'mapStage', 'mapCanvas', 'mapPrompt', 'btnResetView', 'btnToggleCoords', 'btnToggleArcs', 'nightBanner', 'diceToast',
+      'mapStage', 'mapCanvas', 'mapPrompt', 'btnZoomIn', 'btnZoomOut', 'btnResetView', 'btnToggleCoords', 'btnToggleArcs', 'nightBanner', 'diceToast', 'mobWarnStrip',
       'actionBar', 'setupBar', 'setupPrompt', 'setupFacingGroup', 'btnUseRecommended', 'btnFinishSetup',
       'zonePromptBar', 'zonePromptText', 'zoneButtons', 'moveControls', 'facingPicker', 'btnStepForward', 'btnFreeLeft', 'btnFreeRight', 'btnTurnInPlace', 'btnTorpedo',
       'fireControls', 'fireSummary', 'btnToggleBoost', 'btnExecuteFire', 'btnClearFire',
+      'sheetBackdrop', 'sidePanel', 'sheetHead', 'sheetSeg', 'btnCloseSheet',
+      'mobileBar', 'btnMobDossier', 'btnMobRoster', 'btnMobUndo', 'btnMobEndPhase', 'mobWarnDot', 'mobDossierLabel', 'mobDossierSub', 'mobRosterSub',
       'turnTrack', 'phaseDesc', 'phaseWarning', 'btnEndPhase', 'btnUndo', 'unitCard',
       'rosterTabs', 'rtabUnits', 'rtabReinforce', 'rtabLog', 'tabUnits', 'tabReinforce', 'tabLog', 'combatLog',
       'newGameModal', 'aidModal', 'gameOverModal', 'playerSideSelect', 'aiDiffSelect', 'setupModeSelect', 'btnStartGame',
       'goTitle', 'goSubtitle', 'goScoreTable', 'btnInspectBoard', 'btnPlayAgain'
     ].forEach(function (id) { els[id] = $(id); });
+  }
+
+  function syncSheetUi() {
+    if (els.sidePanel) {
+      els.sidePanel.classList.toggle('is-sheet-open', !!app.sheetOpen);
+      els.sidePanel.setAttribute('data-sheet-view', app.sheetView || 'dossier');
+    }
+    if (els.sheetBackdrop) els.sheetBackdrop.hidden = !app.sheetOpen;
+    if (els.sheetSeg) {
+      var btns = els.sheetSeg.querySelectorAll('.sseg-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('is-active', btns[i].getAttribute('data-sheet-view') === app.sheetView);
+      }
+    }
+    if (els.btnMobDossier) {
+      var onD = !!(app.sheetOpen && app.sheetView === 'dossier');
+      els.btnMobDossier.classList.toggle('is-active', onD);
+      els.btnMobDossier.setAttribute('aria-expanded', onD ? 'true' : 'false');
+    }
+    if (els.btnMobRoster) {
+      var onR = !!(app.sheetOpen && app.sheetView === 'roster');
+      els.btnMobRoster.classList.toggle('is-active', onR);
+      els.btnMobRoster.setAttribute('aria-expanded', onR ? 'true' : 'false');
+    }
+  }
+  function openSheet(view) {
+    if (app.sheetOpen && app.sheetView === view) { closeSheet(); return; }
+    app.sheetView = view || 'dossier';
+    app.sheetOpen = true;
+    syncSheetUi();
+  }
+  function closeSheet() {
+    if (!app.sheetOpen) return;
+    app.sheetOpen = false;
+    syncSheetUi();
+  }
+  function setSheetView(view) {
+    app.sheetView = view || 'dossier';
+    syncSheetUi();
   }
 
   function fireModeOfPhase(phase) { return (phase === 'MAIN_FIRE' || phase === 'REACT_FIRE') ? phase : null; }
@@ -2416,20 +2491,43 @@
     renderRoster(st);
     renderReinforceTab(st);
     renderLog(st);
+    renderMobileBar(st);
     renderMapPrompt(st);
   }
 
+  var MOB_PHASE_SHORT = {
+    SETUP: '自定义部署',
+    PREP_CHOOSE_ZONE: '选区',
+    MAIN_MOVE: '主动移动',
+    REACT_MOVE: '反应移动',
+    REACT_FIRE: '反应炮击',
+    MAIN_FIRE: '主炮击',
+    CLEANUP: '清理',
+    END_REINFORCE: '增援',
+    GAME_OVER: '终局'
+  };
+
   function renderTopbar(st) {
+    var mob = isMobileLayout();
+    document.body.classList.toggle('is-gb-turn', st.activeSide === 'GB');
     var phaseText = st.phase === 'PREP_CHOOSE_ZONE' ? '准备 · 选区' : (D.PHASE_LABELS[st.phase] || st.phase || '—');
-    if (els.turnBadge) els.turnBadge.textContent = st.turn + '/9 · ' + (st.halfTurn === 'FIRST' ? '先手' : '后手');
+    var phaseMob = MOB_PHASE_SHORT[st.phase] || phaseText;
+    if (els.turnBadge) els.turnBadge.textContent = mob ? ('T' + st.turn + (st.isNight ? '🌙' : '☀')) : (st.turn + '/9 · ' + (st.halfTurn === 'FIRST' ? '先手' : '后手'));
     if (els.dayNightBadge) {
       els.dayNightBadge.textContent = st.isNight ? '🌙 夜战' : '☀ 白昼';
       var dnP = els.dayNightBadge.parentElement;
       if (dnP) dnP.classList.toggle('is-night', !!st.isNight);
     }
     if (els.windArrow) els.windArrow.style.transform = 'rotate(' + (((st.windDir || 1) - 1) * 60) + 'deg)';
-    if (els.windDirText) els.windDirText.textContent = (FACE_ZH[st.windDir] || '—') + '风 ' + (D.FACING_NAMES[st.windDir] || '');
-    if (els.phaseBadge) els.phaseBadge.textContent = (st.activeSide ? '[' + (SIDE_NAME[st.activeSide] || st.activeSide) + '] ' : '') + phaseText;
+    if (els.windDirText) els.windDirText.textContent = mob ? (FACE_ZH[st.windDir] || '—') : ((FACE_ZH[st.windDir] || '—') + '风 ' + (D.FACING_NAMES[st.windDir] || ''));
+    if (els.phaseBadge) {
+      if (mob) {
+        var sideTag = st.activeSide ? (SIDE_NAME[st.activeSide].slice(0, 1) + '·') : '';
+        els.phaseBadge.textContent = sideTag + phaseMob;
+      } else {
+        els.phaseBadge.textContent = (st.activeSide ? '[' + (SIDE_NAME[st.activeSide] || st.activeSide) + '] ' : '') + phaseText;
+      }
+    }
     var sc = st.score;
     try { var c = app.engine.computeScore(); if (c) sc = c; } catch (e) {}
     if (els.scoreDe) els.scoreDe.textContent = String(sc ? sc.deVP : 0);
@@ -2441,11 +2539,43 @@
       els.scoreDiff.title = '德军净胜 ≥3 分德军胜；否则英军胜';
     }
     if (els.btnSound) {
-      els.btnSound.textContent = app.soundOn ? '🔊 音效' : '🔇 静音';
+      var sLbl = els.btnSound.querySelector('.top-lbl');
+      if (sLbl) sLbl.textContent = app.soundOn ? '音效' : '静音';
+      else els.btnSound.textContent = app.soundOn ? '音效' : '静音';
       els.btnSound.setAttribute('aria-pressed', app.soundOn ? 'true' : 'false');
+      els.btnSound.title = app.soundOn ? '音效已开启，点击静音' : '音效已关闭，点击开启';
     }
     if (els.btnToggleCoords) { els.btnToggleCoords.classList.toggle('is-active', app.showCoords); els.btnToggleCoords.setAttribute('aria-pressed', app.showCoords ? 'true' : 'false'); }
     if (els.btnToggleArcs) { els.btnToggleArcs.classList.toggle('is-active', app.showArcs); els.btnToggleArcs.setAttribute('aria-pressed', app.showArcs ? 'true' : 'false'); }
+  }
+
+  function renderMobileBar(st) {
+    var u = app.selectedId ? st.units[app.selectedId] : null;
+    if (els.mobDossierLabel && els.mobDossierSub) {
+      if (u) {
+        var stats = tryCall(function () { return app.engine.getUnitStats(u); });
+        var okS = !!(stats && stats.effAtk != null);
+        els.mobDossierLabel.textContent = '⚓ ' + shortName(u) + ' ' + u.str + '/' + u.maxStr;
+        if (u.status === 'board') {
+          var flags = (u.suppressed ? ' 压' : '') + (u.disrupted ? ' 乱' : '');
+          els.mobDossierSub.textContent = '移' + (u.mp != null ? u.mp : 0) + (okS ? (' · 攻' + stats.effAtk + ' 防' + stats.effDef) : '') + flags;
+        } else {
+          els.mobDossierSub.textContent = u.status === 'offboard' ? '待命增援' : (u.status === 'destroyed' ? '已击沉' : '已撤离');
+        }
+      } else {
+        els.mobDossierLabel.textContent = '⚓ 作战档案';
+        els.mobDossierSub.textContent = 'T' + st.turn + '/9 · 点船查详情';
+      }
+    }
+    if (els.mobRosterSub) {
+      var deAlive = 0, gbAlive = 0;
+      for (var id in st.units) {
+        if (!Object.prototype.hasOwnProperty.call(st.units, id)) continue;
+        var uu = st.units[id];
+        if (uu.status === 'board') { if (uu.side === 'DE') deAlive++; else gbAlive++; }
+      }
+      els.mobRosterSub.textContent = '在场 德' + deAlive + ' · 英' + gbAlive;
+    }
   }
 
   function renderTurnTrack(st) {
@@ -2524,22 +2654,37 @@
       if (hasWarn) els.phaseWarning.innerHTML = warnLines.join('<br>');
       else els.phaseWarning.innerHTML = '';
     }
+    if (els.mobWarnStrip) {
+      els.mobWarnStrip.hidden = !hasWarn;
+      els.mobWarnStrip.textContent = hasWarn ? warnLines.join(' · ') : '';
+    }
+    if (els.mobWarnDot) els.mobWarnDot.hidden = !hasWarn;
     if (!hasWarn && app.pendingEnd) { app.pendingEnd = false; if (app.pendingEndTimer) { clearTimeout(app.pendingEndTimer); app.pendingEndTimer = null; } }
     var canEnd = human && ['MAIN_MOVE', 'REACT_MOVE', 'REACT_FIRE', 'MAIN_FIRE'].indexOf(st.phase) >= 0;
     var label = '结束阶段';
-    if (st.phase === 'MAIN_MOVE' || st.phase === 'REACT_MOVE') label = '结束移动阶段';
-    else if (st.phase === 'REACT_FIRE' || st.phase === 'MAIN_FIRE') label = '结束射击阶段';
+    var mobLabel = '结束阶段 →';
+    if (st.phase === 'MAIN_MOVE' || st.phase === 'REACT_MOVE') { label = '结束移动阶段'; mobLabel = '结束移动 →'; }
+    else if (st.phase === 'REACT_FIRE' || st.phase === 'MAIN_FIRE') { label = '结束射击阶段'; mobLabel = '结束射击 →'; }
     if (els.btnEndPhase) {
       els.btnEndPhase.disabled = !canEnd;
       els.btnEndPhase.textContent = app.pendingEnd ? '⚠ 再点一次确认结束' : label;
       els.btnEndPhase.title = hasWarn ? '仍有舰队将受动量/堆叠惩罚：需要连续点击两次确认' : '结束当前阶段';
       els.btnEndPhase.classList.toggle('is-confirming', !!app.pendingEnd);
     }
+    if (els.btnMobEndPhase) {
+      els.btnMobEndPhase.disabled = !canEnd;
+      els.btnMobEndPhase.textContent = app.pendingEnd ? '⚠ 再点确认' : mobLabel;
+      els.btnMobEndPhase.classList.toggle('is-confirming', !!app.pendingEnd);
+    }
+    var canUndo = human && app.undoStack.length > 0 && (st.phase === 'MAIN_MOVE' || st.phase === 'REACT_MOVE');
     if (els.btnUndo) {
-      var canUndo = human && app.undoStack.length > 0 && (st.phase === 'MAIN_MOVE' || st.phase === 'REACT_MOVE');
       els.btnUndo.disabled = !canUndo;
       els.btnUndo.textContent = app.undoStack.length ? '↶ 撤销 (' + app.undoStack.length + ')' : '↶ 撤销';
       els.btnUndo.title = canUndo ? '撤销上一步移动/转向（Z）' : '当前没有可撤销的移动操作';
+    }
+    if (els.btnMobUndo) {
+      els.btnMobUndo.disabled = !canUndo;
+      els.btnMobUndo.textContent = app.undoStack.length ? ('↶' + app.undoStack.length) : '↶';
     }
   }
 
@@ -2669,7 +2814,7 @@
     }
   }
   function renderMoveControls(st) {
-    var phase = st.phase;
+    var phase = st.phase, mob = isMobileLayout();
     var sel = app.selectedId ? st.units[app.selectedId] : null;
     var own = (sel && sel.status === 'board' && sel.side === st.activeSide) ? sel : null;
     // step forward
@@ -2677,13 +2822,13 @@
     var canStep = !!(cs && cs.ok);
     if (els.btnStepForward) {
       els.btnStepForward.disabled = !(own && canStep);
-      els.btnStepForward.textContent = '▲ 前进 (W)';
+      els.btnStepForward.textContent = mob ? '▲ 前进' : '▲ 前进 (W)';
       els.btnStepForward.title = !own ? '先点击选择一艘己方舰船' : (canStep ? '沿舰艏方向前进一步（W / 空格）' : '无法前进：' + reasonText(cs));
     }
     // free turns
     var showFree = !!(own && own.pendingFreeTurn);
-    if (els.btnFreeLeft) { els.btnFreeLeft.hidden = !showFree; els.btnFreeLeft.disabled = !showFree; els.btnFreeLeft.textContent = '↺ 左转 60° (Q)'; els.btnFreeLeft.title = '本次前进后的自由转向：向左 60°'; }
-    if (els.btnFreeRight) { els.btnFreeRight.hidden = !showFree; els.btnFreeRight.disabled = !showFree; els.btnFreeRight.textContent = '↻ 右转 60° (E)'; els.btnFreeRight.title = '本次前进后的自由转向：向右 60°'; }
+    if (els.btnFreeLeft) { els.btnFreeLeft.hidden = !showFree; els.btnFreeLeft.disabled = !showFree; els.btnFreeLeft.textContent = mob ? '↺ 左转' : '↺ 左转 60° (Q)'; els.btnFreeLeft.title = '本次前进后的自由转向：向左 60°'; }
+    if (els.btnFreeRight) { els.btnFreeRight.hidden = !showFree; els.btnFreeRight.disabled = !showFree; els.btnFreeRight.textContent = mob ? '↻ 右转' : '↻ 右转 60° (E)'; els.btnFreeRight.title = '本次前进后的自由转向：向右 60°'; }
     // in-place turn
     var facings = [];
     if (own) {
@@ -2698,7 +2843,11 @@
     if (els.btnTurnInPlace) {
       els.btnTurnInPlace.disabled = !canTurn;
       els.btnTurnInPlace.classList.toggle('is-active', pickerOpen);
-      els.btnTurnInPlace.textContent = pickerOpen ? '↧ 收起朝向选择' : (isDD ? '↻ 原地转向 (免费)' : '↻ 原地转向 (1移)');
+      if (mob) {
+        els.btnTurnInPlace.textContent = pickerOpen ? '↧ 收起' : (isDD ? '↻ 转向(免)' : '↻ 转向(1移)');
+      } else {
+        els.btnTurnInPlace.textContent = pickerOpen ? '↧ 收起朝向选择' : (isDD ? '↻ 原地转向 (免费)' : '↻ 原地转向 (1移)');
+      }
       els.btnTurnInPlace.title = !own ? '先选择一艘己方舰船' : (canTurn ? (isDD ? '驱逐舰同格原地转向：不消耗移动力（0 MP），每移动阶段限一次' : '主力/巡洋同格原地转向：消耗 1 MP，每移动阶段限一次') : '本阶段已原地转向或移动力不足');
       els.btnTurnInPlace.setAttribute('aria-expanded', pickerOpen ? 'true' : 'false');
     }
@@ -2717,7 +2866,7 @@
       var tp = (own && isMain) ? tryCall(function () { return app.engine.canFireTorpedo(own.id); }) : null;
       var canTorp = !!(tp && tp.ok);
       els.btnTorpedo.disabled = !(own && isMain && canTorp);
-      els.btnTorpedo.textContent = '🚀 发射鱼雷 (T)';
+      els.btnTorpedo.textContent = mob ? '🚀 鱼雷' : '🚀 发射鱼雷 (T)';
       els.btnTorpedo.title = canTorp ? '向舰艏方向格内敌舰发射鱼雷（消耗 1 MP，本阶段一次）' : (!own ? '先选择一艘己方舰船' : '无法雷击：' + reasonText(tp));
     }
   }
@@ -2765,15 +2914,16 @@
       els.btnToggleBoost.title = !showBoost ? '仅德军主射击且每回合一次' : (attackers.length ? (fs.boostOk ? '本次主射击掷骰 +1（每回合一次）' : '不可用：' + reasonText({ reason: fs.boostReason || 'no_de_capital' })) : '需先选择包含德军主力舰的攻击方');
       els.btnToggleBoost.setAttribute('aria-pressed', app.useBoost ? 'true' : 'false');
     }
+    var mob = isMobileLayout();
     var canFire = !!(attackers.length && fs.targetId && fs.preview && fs.preview.ok);
     if (els.btnExecuteFire) {
       els.btnExecuteFire.disabled = !canFire;
-      els.btnExecuteFire.textContent = canFire ? '🔥 开火 (空格)' : '🔥 开火';
+      els.btnExecuteFire.textContent = canFire ? (mob ? '🔥 开火' : '🔥 开火 (空格)') : '🔥 开火';
       els.btnExecuteFire.title = canFire ? '执行射击（也可再次点击同一目标确认开火）' : '先选择射击舰船并点击合法目标';
     }
     if (els.btnClearFire) {
       els.btnClearFire.disabled = !(attackers.length || fs.targetId || app.useBoost);
-      els.btnClearFire.textContent = '✕ 清除选择';
+      els.btnClearFire.textContent = mob ? '重选' : '✕ 清除选择';
     }
   }
 
@@ -2783,7 +2933,14 @@
     var u = app.selectedId ? st.units[app.selectedId] : null;
     if (!u) {
       card.classList.add('is-empty');
-      card.innerHTML = '<div style="padding:14px 12px;text-align:center;opacity:.7;font-size:13px;line-height:1.6">点击地图或列表中的舰船<br>查看实力阶梯与状态</div>';
+      card.innerHTML = '<div class="uc-empty">' +
+        '<svg class="uc-empty-icon" viewBox="0 0 48 48" aria-hidden="true">' +
+        '<circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>' +
+        '<circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1" opacity=".4" stroke-dasharray="2 3"/>' +
+        '<path d="M24 5 L28 20 L43 24 L28 28 L24 43 L20 28 L5 24 L20 20 Z" fill="currentColor" opacity=".9"/>' +
+        '<path d="M24 12 L26.2 21.8 L36 24 L26.2 26.2 L24 36 L21.8 26.2 L12 24 L21.8 21.8 Z" fill="#0b1626"/>' +
+        '<circle cx="24" cy="24" r="2.4" fill="currentColor"/></svg>' +
+        '<div class="uc-empty-text"><strong>未选中舰队</strong><span>点击海图上的舰船，或从舰队名册中选派，查看实力阶梯与状态。</span></div></div>';
       return;
     }
     card.classList.remove('is-empty');
@@ -2792,78 +2949,64 @@
     def = def || {};
     var stats = tryCall(function () { return app.engine.getUnitStats(u); });
     var okStats = !!(stats && stats.effAtk != null);
-    var isDE = u.side === 'DE';
-    var accent = isDE ? '#e3c06b' : '#ff9a9a';
-    var bg = isDE ? 'linear-gradient(135deg,#2c3545,#141920)' : 'linear-gradient(135deg,#a82a31,#6d1419)';
-    var txt = isDE ? '#f6e3ad' : '#fff3e4';
+    var isGB = u.side === 'GB';
     var pips = '';
     for (var i = 0; i < (u.maxStr || 0); i++) {
-      var on = i < u.str;
-      pips += '<span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;background:' + (on ? (isDE ? '#ffd66b' : '#fff6e8') : 'transparent') + ';border:1.5px solid ' + (on ? 'transparent' : 'rgba(255,255,255,0.45)') + ';box-shadow:' + (on ? '0 0 5px rgba(255,214,107,0.55)' : 'none') + '"></span>';
+      pips += '<span class="dossier-pip' + (i < u.str ? ' is-on' : '') + '"></span>';
     }
-    var chip = function (t, c, fg) { return '<span style="display:inline-block;padding:1px 7px;margin:2px 4px 2px 0;border-radius:999px;font-size:11px;font-weight:700;background:' + c + ';color:' + (fg || '#fff') + '">' + t + '</span>'; };
+    var chip = function (t, cls) { return '<span class="d-chip' + (cls ? ' ' + cls : '') + '">' + t + '</span>'; };
     var chips = [];
-    if (u.status === 'offboard') chips.push(chip('待命 / 未入场', 'rgba(140,160,190,0.35)'));
-    else if (u.status === 'destroyed') chips.push(chip('已击沉', 'rgba(160,40,40,0.78)'));
-    else if (u.status === 'retreated') chips.push(chip('已撤离', 'rgba(40,140,100,0.78)'));
+    if (u.status === 'offboard') chips.push(chip('待命 / 未入场'));
+    else if (u.status === 'destroyed') chips.push(chip('已击沉', 'is-danger'));
+    else if (u.status === 'retreated') chips.push(chip('已撤离', 'is-ok'));
     else {
-      chips.push(chip('在场', 'rgba(46,140,100,0.78)'));
-      if (u.inReinforceZone) chips.push(chip('增援区', 'rgba(47,174,122,0.88)', '#032015'));
-      if (u.suppressed) chips.push(chip('压制 −1攻', 'rgba(232,163,61,0.92)', '#2a1700'));
-      if (u.disrupted) chips.push(chip('混乱 −1攻 −1移', 'rgba(63,169,224,0.92)', '#04202f'));
-      if (u.firedThisPhase) chips.push(chip('本阶段已射击', 'rgba(120,130,150,0.55)'));
-      if (u.targetedThisPhase) chips.push(chip('本阶段已被瞄准', 'rgba(160,65,70,0.75)'));
-      chips.push(chip('机动 ' + (u.mp != null ? u.mp : 0), 'rgba(60,90,130,0.7)'));
-      if (u.movedThisPhase) chips.push(chip('已移动', 'rgba(60,90,130,0.55)'));
-      if (u.usedInPlaceTurn) chips.push(chip('已原地转向', 'rgba(60,90,130,0.55)'));
-      if (u.usedTorpedo) chips.push(chip('已雷击', 'rgba(60,90,130,0.55)'));
-      if (u.pendingFreeTurn) chips.push(chip('可自由转向 ±60°', 'rgba(255,209,107,0.9)', '#2a1a00'));
-      if (u.inReinforceZone && u.enteredReinforceTurn != null) chips.push(chip('第' + u.enteredReinforceTurn + '回合入场', 'rgba(60,90,130,0.55)'));
+      chips.push(chip('在场', 'is-ok'));
+      if (u.inReinforceZone) chips.push(chip('增援区', 'is-ok'));
+      if (u.suppressed) chips.push(chip('压制 −1攻', 'is-warn'));
+      if (u.disrupted) chips.push(chip('混乱 −1攻 −1防 −1移', 'is-info'));
+      if (u.firedThisPhase) chips.push(chip('本阶段已射击'));
+      if (u.targetedThisPhase) chips.push(chip('本阶段已被瞄准', 'is-danger'));
+      chips.push(chip('机动 ' + (u.mp != null ? u.mp : 0)));
+      if (u.usedInPlaceTurn) chips.push(chip('已原地转向'));
+      if (u.usedTorpedo) chips.push(chip('已雷击'));
+      if (u.pendingFreeTurn) chips.push(chip('可自由转向 ±60°', 'is-gold'));
     }
-    // step ladder
     var ladder = '';
     var steps = def.steps || {};
     var keys = Object.keys(steps).map(Number).sort(function (a, b) { return b - a; });
     keys.forEach(function (sKey) {
       var row = steps[sKey], active = sKey === u.str;
-      var cellCss = 'padding:2px 6px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.08);' + (active ? 'background:rgba(255,214,107,0.20);font-weight:800;' : 'opacity:.82;');
-      ladder += '<tr style="' + (active ? 'color:#ffe6a6' : '') + '"><td style="' + cellCss + '">' + (active ? '▶ ' : '') + (sKey === 1 && keys.length === 1 ? sKey + '*' : sKey) + '</td><td style="' + cellCss + '">' + row.atk + '</td><td style="' + cellCss + '">' + row.def + '</td><td style="' + cellCss + '">' + row.mainMove + '</td><td style="' + cellCss + '">' + row.reactMove + '</td></tr>';
+      ladder += '<tr' + (active ? ' class="is-cur"' : '') + '><td>' + (active ? '▶ ' : '') + (sKey === 1 && keys.length === 1 ? sKey + '*' : sKey) + '</td><td>' + row.atk + '</td><td>' + row.def + '</td><td>' + row.mainMove + '</td><td>' + row.reactMove + '</td></tr>';
     });
-    var cellHead = 'padding:2px 6px;text-align:center;color:rgba(220,232,248,0.66);font-weight:600;border-bottom:1px solid rgba(255,255,255,0.18);font-size:10.5px';
-    var statBox = function (label, val, hi) {
-      return '<div style="flex:1 1 28%;min-width:58px;padding:5px 4px;border-radius:8px;background:rgba(8,16,28,0.45);border:1px solid rgba(255,255,255,0.08);text-align:center"><div style="font-size:10px;opacity:.72;letter-spacing:.5px">' + label + '</div><div style="font-size:15px;font-weight:800;color:' + (hi || txt) + '">' + val + '</div></div>';
+    var statBox = function (label, val, cls) {
+      return '<div class="d-stat"><div class="d-stat-k">' + label + '</div><div class="d-stat-v' + (cls ? ' ' + cls : '') + '">' + val + '</div></div>';
     };
     var inMist = false;
     if (u.status === 'board') { try { inMist = !!app.engine.isHexInMist(u.col, u.row); } catch (e) {} }
-    var html = '';
-    html += '<div style="border-radius:12px;overflow:hidden;border:1px solid ' + accent + ';background:' + bg + ';color:' + txt + ';box-shadow:0 4px 14px rgba(0,0,0,0.35)">';
-    html += '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(0,0,0,0.22);border-bottom:1px solid rgba(255,255,255,0.12)">';
-    html += '<div style="width:38px;height:38px;border-radius:8px;border:2px solid ' + accent + ';display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;background:rgba(0,0,0,0.25);flex:0 0 auto">' + esc(SIDE_NAME[u.side] || u.side) + '</div>';
-    html += '<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(u.fullName || u.name) + '</div><div style="font-size:11px;opacity:.82">' + (TYPE_LABEL[u.type] || u.type) + (u.maxRange ? ' · 射程 ' + Math.min(u.maxRange, st.isNight ? 2 : 99) + (st.isNight && u.maxRange > 2 ? '（夜战）' : '') : ' · 鱼雷（射程 0）') + '</div></div>';
-    html += '<div style="text-align:right;flex:0 0 auto"><div style="white-space:nowrap">' + pips + '</div><div style="font-size:10.5px;opacity:.82;margin-top:2px">实力 ' + u.str + '/' + u.maxStr + '</div></div>';
+    var html = '<div class="dossier-card' + (isGB ? ' is-gb' : '') + '">';
+    html += '<div class="dossier-head">';
+    html += '<div class="dossier-seal">' + esc(SIDE_NAME[u.side] || u.side) + '</div>';
+    html += '<div class="dossier-id"><div class="dossier-name">' + esc(u.fullName || u.name) + '</div><div class="dossier-meta">' + (TYPE_LABEL[u.type] || u.type) + (u.maxRange ? ' · 射程 ' + Math.min(u.maxRange, st.isNight ? 2 : 99) + (st.isNight && u.maxRange > 2 ? '（夜战）' : '') : ' · 鱼雷（射程 0）') + '</div></div>';
+    html += '<div class="dossier-hp"><div class="dossier-pips">' + pips + '</div><div class="dossier-hp-txt">实力 ' + u.str + '/' + u.maxStr + '</div></div>';
     html += '</div>';
     var imgSrc = ASSETS[unitAssetKey(u)];
     if (imgSrc) {
-      html += '<div style="padding:7px 14px;background:radial-gradient(ellipse at center,rgba(20,52,86,0.75),rgba(7,16,30,0.92));border-bottom:1px solid rgba(255,255,255,0.10);display:flex;align-items:center;justify-content:center;min-height:46px"><img src="' + esc(imgSrc) + '" alt="' + esc(u.fullName || u.name) + '" style="max-width:92%;max-height:42px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.75))" draggable="false"></div>';
+      html += '<div class="dossier-hull"><img src="' + esc(imgSrc) + '" alt="' + esc(u.fullName || u.name) + '" draggable="false"></div>';
     }
-    html += '<div style="padding:8px 12px 10px">';
-    html += '<div style="margin-bottom:6px">' + chips.join('') + '</div>';
+    html += '<div class="dossier-body">';
+    html += '<div class="dossier-chips">' + chips.join('') + '</div>';
     if (u.status === 'board' && u.col != null) {
-      html += '<div style="font-size:11.5px;margin-bottom:8px;opacity:.92">位置 <b>(' + u.col + ', ' + u.row + ')</b>' + (inMist ? ' · 🌫 位于海雾' : '') + ' · 朝向 <b>' + (FACE_ZH[u.facing] || '') + ' ' + (D.FACING_NAMES[u.facing] || u.facing || '—') + '</b></div>';
+      html += '<div class="dossier-pos">坐标 <b>(' + u.col + ', ' + u.row + ')</b>' + (inMist ? ' · 🌫 海雾内' : '') + ' · 朝向 <b>' + (FACE_ZH[u.facing] || '') + ' ' + (D.FACING_NAMES[u.facing] || u.facing || '—') + '</b></div>';
     }
-    html += '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">' +
-      statBox('有效攻击', okStats ? stats.effAtk : '—', '#ffcf7a') +
-      statBox('有效防御', okStats ? stats.effDef : '—', '#9fe0ff') +
-      statBox('主动机动', okStats ? stats.effMainMove : '—') +
-      statBox('反应机动', okStats ? stats.effReactMove : '—') +
-      statBox('当前机动', u.status === 'board' ? (u.mp != null ? u.mp : 0) : '—', '#b9ffd9') +
+    html += '<div class="dossier-stats">' +
+      statBox('有效攻', okStats ? stats.effAtk : '—', 'is-atk') +
+      statBox('有效防', okStats ? stats.effDef : '—', 'is-def') +
+      statBox('主移', okStats ? stats.effMainMove : '—') +
+      statBox('反移', okStats ? stats.effReactMove : '—') +
+      statBox('剩余移', u.status === 'board' ? (u.mp != null ? u.mp : 0) : '—', 'is-mp') +
       '</div>';
-    if (okStats) {
-      html += '<div style="font-size:11px;opacity:.84;margin-bottom:8px;line-height:1.5">基础数值：攻 ' + (stats.baseAtk != null ? stats.baseAtk : stats.atk) + ' · 防 ' + (stats.baseDef != null ? stats.baseDef : stats.def) + ' · 主移 ' + (stats.baseMainMove != null ? stats.baseMainMove : stats.mainMove) + ' · 反移 ' + (stats.baseReactMove != null ? stats.baseReactMove : stats.reactMove) + '</div>';
-    }
     if (ladder) {
-      html += '<table style="width:100%;border-collapse:collapse;font-size:11.5px;background:rgba(8,16,28,0.42);border-radius:8px;overflow:hidden"><thead><tr><th style="' + cellHead + '">实力</th><th style="' + cellHead + '">攻</th><th style="' + cellHead + '">防</th><th style="' + cellHead + '">主移</th><th style="' + cellHead + '">反移</th></tr></thead><tbody>' + ladder + '</tbody></table>';
-      html += '<div style="font-size:10.5px;opacity:.7;margin-top:5px;line-height:1.5">高亮行为当前实力；攻/防为状态修正前的基础值。压制与混乱各使攻击 −1。</div>';
+      html += '<table class="dossier-ladder"><thead><tr><th>实力</th><th>攻</th><th>防</th><th>主移</th><th>反移</th></tr></thead><tbody>' + ladder + '</tbody></table>';
     }
     html += '</div></div>';
     card.innerHTML = html;
@@ -2884,22 +3027,24 @@
         var order = { capital: 0, cruiser: 1, destroyer: 2 };
         return (order[a.type] - order[b.type]) || byId(a, b);
       });
-      var accent = side === 'DE' ? '#e3c06b' : '#ff9a9a';
-      html += '<li style="list-style:none;margin:8px 0 4px;font-size:11px;font-weight:800;letter-spacing:1px;color:' + accent + ';opacity:.92">' + SIDE_FULL[side] + ' · ' + SIDE_NAME[side] + '（' + units.length + '）</li>';
-      if (!units.length) { html += '<li style="list-style:none;font-size:11.5px;opacity:.6;padding:4px 6px">无舰船</li>'; return; }
+      var isGB = side === 'GB';
+      html += '<li class="roster-sec' + (isGB ? ' is-gb' : '') + '">' + SIDE_FULL[side] + ' · ' + SIDE_NAME[side] + '（' + units.length + '）</li>';
+      if (!units.length) { html += '<li class="reinf-card">无舰船</li>'; return; }
       units.forEach(function (u) {
         var selected = app.selectedId === u.id || app.selectedAttackers.indexOf(u.id) >= 0;
         var atkSel = app.selectedAttackers.indexOf(u.id) >= 0;
         var dead = u.status === 'destroyed' || u.status === 'retreated';
         var statusTxt = u.status === 'board' ? (u.inReinforceZone ? '增援区 (' + u.col + ',' + u.row + ')' : '(' + u.col + ', ' + u.row + ')') : (u.status === 'offboard' ? '待命' : (u.status === 'destroyed' ? '已击沉' : '已撤离'));
-        var pips = '';
-        for (var i = 0; i < (u.maxStr || 0); i++) pips += '<span style="display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:2px;background:' + (i < u.str ? (side === 'DE' ? '#ffd66b' : '#fff6e8') : 'rgba(255,255,255,0.18)') + '"></span>';
-        var marks = (u.suppressed ? '<span style="color:#ffc857;font-weight:800">压</span> ' : '') + (u.disrupted ? '<span style="color:#6fcdf5;font-weight:800">乱</span> ' : '') + (u.inReinforceZone ? '<span style="color:#6fe3b0;font-weight:800">援</span> ' : '') + (u.pendingFreeTurn ? '<span style="color:#b9ffd9;font-weight:800">↺</span> ' : '') + (u.firedThisPhase ? '<span style="opacity:.7">✓</span> ' : '');
-        html += '<li data-unit-id="' + esc(u.id) + '" role="button" tabindex="0" class="roster-item' + (selected ? ' is-selected' : '') + '" style="list-style:none;display:flex;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border-radius:8px;cursor:pointer;border:1px solid ' + (atkSel ? '#ffd66b' : selected ? 'rgba(255,224,138,0.6)' : 'rgba(255,255,255,0.08)') + ';background:' + (atkSel ? 'rgba(255,214,107,0.16)' : selected ? 'rgba(255,224,138,0.10)' : (side === 'DE' ? 'rgba(40,48,62,0.55)' : 'rgba(120,30,36,0.42)')) + ';opacity:' + (dead ? 0.45 : 1) + '">' +
-          '<span style="flex:0 0 auto;width:36px;height:36px;border-radius:7px;border:1.5px solid ' + accent + ';display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;background:rgba(0,0,0,0.28);color:' + (side === 'DE' ? '#f6de9d' : '#fff6e8') + ';text-align:center;line-height:1.05">' + esc(shortName(u)) + '</span>' +
-          '<span style="flex:1;min-width:0"><span style="display:block;font-size:12.5px;font-weight:700;color:' + (side === 'DE' ? '#f6de9d' : '#fff3e4') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(u.name) + (u.ship ? ' · ' + esc(u.ship) : '') + '</span>' +
-          '<span style="display:block;font-size:11px;opacity:.85">' + pips + marks + (dead ? '' : '实力 ' + u.str + '/' + u.maxStr + ' · ') + statusTxt + '</span></span>' +
-          '<span style="flex:0 0 auto;font-size:10.5px;opacity:.72;text-align:right">' + (TYPE_LABEL[u.type] || '') + '</span></li>';
+        var pips = '<span class="ri-pips">';
+        for (var i = 0; i < (u.maxStr || 0); i++) pips += '<span class="ri-pip' + (i < u.str ? ' is-on' : '') + '"></span>';
+        pips += '</span>';
+        var marks = (u.suppressed ? '<b style="color:#f1b74e">压</b>' : '') + (u.disrupted ? '<b style="color:#7fd4ec">乱</b>' : '') + (u.inReinforceZone ? '<b style="color:#68dca0">援</b>' : '') + (u.pendingFreeTurn ? '<b style="color:#9cf5c8">↺</b>' : '') + (u.firedThisPhase ? '<span style="opacity:.7">✓</span>' : '') + (u.targetedThisPhase ? '<b style="color:#ff9c94">✕</b>' : '');
+        var cls = 'roster-item' + (isGB ? ' is-gb' : '') + (atkSel ? ' is-attacker' : (selected ? ' is-selected' : '')) + (dead ? ' is-dead' : '');
+        html += '<li data-unit-id="' + esc(u.id) + '" role="button" tabindex="0" class="' + cls + '">' +
+          '<span class="ri-badge">' + esc(shortName(u)) + '</span>' +
+          '<span class="ri-main"><span class="ri-name">' + esc(u.name) + (u.ship ? ' · ' + esc(u.ship) : '') + '</span>' +
+          '<span class="ri-sub">' + pips + marks + '<span>' + (dead ? '' : u.str + '/' + u.maxStr + ' · ') + statusTxt + '</span></span></span>' +
+          '<span class="ri-type">' + (TYPE_LABEL[u.type] || '') + '</span></li>';
       });
     });
     ul.innerHTML = html;
@@ -2910,19 +3055,17 @@
     if (!box) return;
     var rules = st.optionalRules || {};
     var gbStart = rules.britishBoost ? 3 : 4;
-    var card = 'padding:9px 11px;margin:6px 0;border-radius:9px;border:1px solid rgba(255,255,255,0.10);background:rgba(255,255,255,0.035);font-size:12px;line-height:1.55';
     var zoneBlock = function (label, zone, color, hint) {
-      if (!zone) return '<div style="' + card + '"><b style="color:' + color + '">' + label + '</b><div style="opacity:.75;margin-top:2px">' + hint + '</div></div>';
+      if (!zone) return '<div class="reinf-card"><b style="color:' + color + '">' + label + '</b><div style="opacity:.78;margin-top:2px">' + hint + '</div></div>';
       var keys = zoneKeys(zone);
-      return '<div style="' + card + '"><b style="color:' + color + '">' + label + '</b> · <b>' + (EDGE_ZH_LONG[zone.edge] || zone.edge) + '</b>（k=' + zone.k + (zone.clamped ? '，靠边调整' : '') + '）' +
-        '<div style="opacity:.82;margin-top:3px">六角格：' + keys.map(function (k) { return '<span style="display:inline-block;padding:0 5px;margin:1px 3px 1px 0;border-radius:5px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.12)">' + esc(k.replace(',', ', ')) + '</span>'; }).join('') + '</div></div>';
+      return '<div class="reinf-card"><b style="color:' + color + '">' + label + '</b> · <b>' + (EDGE_ZH_LONG[zone.edge] || zone.edge) + '</b>（k=' + zone.k + (zone.clamped ? '，靠边调整' : '') + '）' +
+        '<div style="margin-top:4px">' + keys.map(function (k) { return '<span class="reinf-hex">' + esc(k.replace(',', ', ')) + '</span>'; }).join('') + '</div></div>';
     };
     var html = '';
-    html += '<div style="font-size:12.5px;font-weight:800;letter-spacing:.5px;margin:10px 0 4px;color:#9fd4ff">增援 / 撤离区域</div>';
-    html += zoneBlock('德军增援区', st.germanReinforceZone, '#f2c14e', '第 2 回合准备阶段开启：掷骰 3-6 抵达，第 3 回合剩余自动抵达。');
-    html += zoneBlock('英军增援区', st.britishReinforceZone, '#ff6b6b', rules.britishBoost ? '（英军增援提前）第 3 回合 4-6 抵达，第 4 回合 4-6 抵达，第 5 回合自动抵达；自动位于德军增援区对边。' : '第 4 回合准备阶段开启：掷骰 4-6 抵达，第 5 回合剩余自动抵达；自动位于德军增援区对边。');
-    html += zoneBlock('德军撤离区', st.germanRetreatZone, '#5fe0a0', '第 7 回合准备阶段开启：德军舰船驶入即安全撤离（不再受动量/堆叠惩罚）。');
-    // reinforcement queue
+    html += '<div class="reinf-sec">增援 / 撤离区域</div>';
+    html += zoneBlock('德军增援区', st.germanReinforceZone, '#e2be6c', '第 2 回合准备阶段开启：掷骰 3–6 抵达，第 3 回合自动抵达。');
+    html += zoneBlock('英军增援区', st.britishReinforceZone, '#ff9c94', rules.britishBoost ? '（大舰队急令）第 3–4 回合 4–6 抵达，第 5 回合自动抵达；位于德军增援区对边。' : '第 4 回合准备阶段开启：掷骰 4–6 抵达，第 5 回合自动抵达；位于德军增援区对边。');
+    html += zoneBlock('德军撤离区', st.germanRetreatZone, '#68dca0', '第 7 回合准备阶段开启：德军舰船驶入即安全撤离。');
     ['DE', 'GB'].forEach(function (side) {
       var queued = [];
       for (var id in st.units) {
@@ -2931,15 +3074,15 @@
         if (u.side === side && (u.status === 'offboard' || u.inReinforceZone)) queued.push(u);
       }
       queued.sort(byId);
-      var color = side === 'DE' ? '#e3c06b' : '#ff9a9a';
+      var color = side === 'DE' ? '#e2be6c' : '#ff9c94';
       if (!queued.length) return;
-      html += '<div style="font-size:12px;font-weight:800;letter-spacing:.5px;margin:10px 0 4px;color:' + color + '">' + SIDE_NAME[side] + '待命 / 增援区舰船（' + queued.length + '）</div>';
+      html += '<div class="reinf-sec" style="color:' + color + '">' + SIDE_NAME[side] + '待命 / 增援区（' + queued.length + '）</div>';
       queued.forEach(function (u) {
         var tag = u.status === 'offboard' ? '待命' : '增援区内';
-        html += '<div style="' + card + ';display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>' + esc(u.fullName || u.name) + '</b> <span style="opacity:.75">· ' + (TYPE_LABEL[u.type] || u.type) + ' · 实力 ' + u.str + '/' + u.maxStr + '</span></span><span style="flex:0 0 auto;font-size:11px;font-weight:700;color:' + color + '">' + tag + '</span></div>';
+        html += '<div class="reinf-card" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>' + esc(u.fullName || u.name) + '</b> <span style="opacity:.75">· ' + (TYPE_LABEL[u.type] || u.type) + ' · ' + u.str + '/' + u.maxStr + '</span></span><span style="flex:0 0 auto;font-size:11px;font-weight:700;color:' + color + '">' + tag + '</span></div>';
       });
     });
-    html += '<div style="' + card + ';opacity:.85"><b>规则提示</b><br>· 增援区内舰船不受堆叠限制，但不能射击、不能被射击、不能被雷击。<br>· 进入增援区后须在下一回合的两个移动阶段结束前离开，否则逾期受罚。<br>· 当前掷骰：德军第 2 回合 3-6 / 第 3 回合自动；英军第 ' + gbStart + ' 回合 4-6 / 第 ' + (gbStart + 1) + ' 回合自动。</div>';
+    html += '<div class="reinf-card" style="opacity:.86"><b>规则提示</b><br>· 增援区内不受堆叠限制，不可射击/被瞄准/被雷击。<br>· 须在入场后下一回合两移动阶段结束前驶离。<br>· 抵达：德第 2 回合 3–6 / 第 3 自动；英第 ' + gbStart + ' 回合 4–6 / 第 ' + (gbStart + 1) + ' 自动。</div>';
     box.innerHTML = '<div data-reinforce-info="1">' + html + '</div>';
   }
 
@@ -2954,38 +3097,52 @@
     for (var i = log.length - 1; i >= Math.max(0, log.length - 150); i--) {
       var e = log[i], last = i === log.length - 1;
       var phase = PHASE_SHORT[e.phase] || e.phase || '';
-      html += '<div style="padding:6px 8px;margin:4px 0;border-radius:7px;border-left:3px solid ' + (last ? '#ffd66b' : 'rgba(140,170,210,0.35)') + ';background:' + (last ? 'rgba(255,214,107,0.10)' : 'rgba(255,255,255,0.035)') + ';font-size:11.5px;line-height:1.5"><span style="opacity:.62;font-size:10.5px">T' + e.turn + ' · ' + esc(phase) + '</span><br>' + esc(e.text) + '</div>';
+      html += '<div class="log-entry' + (last ? ' is-latest' : '') + '"><span class="log-meta">T' + e.turn + ' · ' + esc(phase) + '</span>' + esc(e.text) + '</div>';
     }
-    box.innerHTML = html || '<div style="opacity:.6;font-size:12px;padding:10px">暂无战报</div>';
+    box.innerHTML = html || '<div class="reinf-card" style="opacity:.65">暂无战报</div>';
   }
 
   function renderMapPrompt(st) {
     var el = els.mapPrompt;
     if (!el) return;
-    var phase = st.phase, human = isHumanControl(), text;
-    if (phase === 'GAME_OVER') text = '⚑ 战斗结束 — 可查看棋盘，或点击「新开战局」再战';
+    var phase = st.phase, human = isHumanControl(), mob = isMobileLayout(), text;
+    if (phase === 'GAME_OVER') text = mob ? '⚑ 战斗结束 · 点顶栏开新局' : '⚑ 战斗结束 — 可查看棋盘，或点击「新开战局」再战';
     else if (!human) text = 'AI 司令推演中…';
     else if (phase === 'SETUP') {
       var next = getSetupNext(st);
       if (next) {
         var nu = st.units[next];
         var fac = (st.customFacing && st.customFacing[nu.side]) || 3;
-        text = '部署阶段 · ' + SIDE_NAME[nu.side] + ' ' + nu.fullName + ' — 点击绿色高亮格放置（统一朝向：' + FACE_ZH[fac] + '）';
-      } else text = '部署完成 — 点击「完成部署」开始战斗';
-    } else if (phase === 'PREP_CHOOSE_ZONE') text = '准备阶段 · 点击地图上高亮的增援/撤离边，或使用下方按钮选择区域';
+        text = mob ? ('部署 ' + shortName(nu) + ' · 点绿格放置') : ('部署阶段 · ' + SIDE_NAME[nu.side] + ' ' + nu.fullName + ' — 点击绿色高亮格放置（统一朝向：' + FACE_ZH[fac] + '）');
+      } else text = mob ? '部署完成 · 点「完成初设」开战' : '部署完成 — 点击「完成部署」开始战斗';
+    } else if (phase === 'PREP_CHOOSE_ZONE') text = mob ? '点高亮边或下方按钮选区域' : '准备阶段 · 点击地图上高亮的增援/撤离边，或使用下方按钮选择区域';
     else if (phase === 'MAIN_MOVE' || phase === 'REACT_MOVE') {
       var sel = app.selectedId ? st.units[app.selectedId] : null;
       var own = (sel && sel.status === 'board' && sel.side === st.activeSide) ? sel : null;
-      if (!own) text = SIDE_NAME[st.activeSide] + ' · ' + (D.PHASE_LABELS[phase] || phase) + ' — 点击己方舰船：点船头高亮格逐格前进，点船身展开原地转向罗盘（Z 撤销）';
-      else if (app.facingPickerOpen) text = shortName(own) + (own.type === 'destroyer' ? ' 免费原地转向（0 移）' : ' 原地转向（耗 1 移）') + ' — 直接点击船边发光罗盘方向，或点空处取消';
-      else if (app.moveState && app.moveState.canTorp) text = shortName(own) + ' · 点船头敌格发射鱼雷 (T)，或再点船身免费原地转向';
-      else if (own.pendingFreeTurn) text = shortName(own) + ' · 点船侧绿色「左舵/右舵」可免费 ±60° 转向，或点船头高亮格继续前进';
-      else text = shortName(own) + ' · 机动 ' + own.mp + ' — 点船头高亮格前进 1 格 · 再点船身展开' + (own.type === 'destroyer' ? '免费' : '') + '原地转向罗盘';
+      if (mob) {
+        if (!own) text = '点己方舰船 · 点船头格前进，点船身转向';
+        else if (app.facingPickerOpen) text = shortName(own) + ' · 点船边罗盘选新朝向';
+        else if (app.moveState && app.moveState.canTorp) text = shortName(own) + ' · 点船头敌格发射鱼雷';
+        else if (own.pendingFreeTurn) text = shortName(own) + ' · 点船侧绿标免费转向，或继续前进';
+        else text = shortName(own) + ' 移' + own.mp + ' · 点船头格前进 / 点船身转向';
+      } else {
+        if (!own) text = SIDE_NAME[st.activeSide] + ' · ' + (D.PHASE_LABELS[phase] || phase) + ' — 点击己方舰船：点船头高亮格逐格前进，点船身展开原地转向罗盘（Z 撤销）';
+        else if (app.facingPickerOpen) text = shortName(own) + (own.type === 'destroyer' ? ' 免费原地转向（0 移）' : ' 原地转向（耗 1 移）') + ' — 直接点击船边发光罗盘方向，或点空处取消';
+        else if (app.moveState && app.moveState.canTorp) text = shortName(own) + ' · 点船头敌格发射鱼雷 (T)，或再点船身免费原地转向';
+        else if (own.pendingFreeTurn) text = shortName(own) + ' · 点船侧绿色「左舵/右舵」可免费 ±60° 转向，或点船头高亮格继续前进';
+        else text = shortName(own) + ' · 机动 ' + own.mp + ' — 点船头高亮格前进 1 格 · 再点船身展开' + (own.type === 'destroyer' ? '免费' : '') + '原地转向罗盘';
+      }
     } else if (phase === 'REACT_FIRE' || phase === 'MAIN_FIRE') {
       var fs = app.fireState;
-      if (!fs || !fs.attackers.length) text = SIDE_NAME[st.activeSide] + ' · ' + (D.PHASE_LABELS[phase] || phase) + ' — 点击虚线框内的己方' + (phase === 'REACT_FIRE' ? '主力舰' : '主力舰 / 巡洋舰') + '选择开火单位';
-      else if (!fs.targetId) text = fs.attackers.map(function (id) { return st.units[id] ? shortName(st.units[id]) : id; }).join(' + ') + ' 已就绪 — 点击红框敌方目标';
-      else text = '目标 ' + unitLabel(st.units[fs.targetId]) + ' 已锁定 — 点击「开火」或再次点击目标开火（Esc 取消）';
+      if (mob) {
+        if (!fs || !fs.attackers.length) text = '点虚线框己方舰船选择开火';
+        else if (!fs.targetId) text = '已选 ' + fs.attackers.length + ' 舰 · 点红框敌舰瞄准';
+        else text = '锁定 ' + shortName(st.units[fs.targetId]) + ' · 点开火或再点目标';
+      } else {
+        if (!fs || !fs.attackers.length) text = SIDE_NAME[st.activeSide] + ' · ' + (D.PHASE_LABELS[phase] || phase) + ' — 点击虚线框内的己方' + (phase === 'REACT_FIRE' ? '主力舰' : '主力舰 / 巡洋舰') + '选择开火单位';
+        else if (!fs.targetId) text = fs.attackers.map(function (id) { return st.units[id] ? shortName(st.units[id]) : id; }).join(' + ') + ' 已就绪 — 点击红框敌方目标';
+        else text = '目标 ' + unitLabel(st.units[fs.targetId]) + ' 已锁定 — 点击「开火」或再次点击目标开火（Esc 取消）';
+      }
     } else text = D.PHASE_LABELS[phase] || phase;
     if (el.textContent !== text) el.textContent = text;
   }
@@ -3759,6 +3916,7 @@
     var st = app.engine.state;
     var u = st.units[id];
     if (!u) return;
+    if (isMobileLayout() && app.sheetOpen) closeSheet();
     if (st.phase === 'SETUP') { app.selectedId = id; SoundFX.click(); renderAll(); return; }
     if (isHumanControl() && (st.phase === 'MAIN_FIRE' || st.phase === 'REACT_FIRE') && u.status === 'board') {
       if (u.side === st.activeSide) {
@@ -3889,22 +4047,61 @@
     cv.style.touchAction = 'none';
     try { ctx2d = cv.getContext('2d'); } catch (e) { ctx2d = null; }
     var getPos = function (e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    var pointers = new Map();
+    var pinch = { active: false, lastDist: 0, lastMidX: 0, lastMidY: 0, suppressTap: false };
+
+    function pinchStats() {
+      var vals = Array.from(pointers.values());
+      var a = vals[0], b = vals[1];
+      return {
+        dist: Math.hypot(b.x - a.x, b.y - a.y),
+        midX: (a.x + b.x) / 2,
+        midY: (a.y + b.y) / 2
+      };
+    }
+
     cv.addEventListener('pointerdown', function (e) {
       SoundFX.ensure();
       if (e.button === 1 || e.button === 2) e.preventDefault();
       var p = getPos(e);
-      app.drag.down = true; app.drag.button = e.button;
-      app.drag.startX = p[0]; app.drag.startY = p[1]; app.drag.lastX = p[0]; app.drag.lastY = p[1]; app.drag.moved = false;
+      pointers.set(e.pointerId, { x: p[0], y: p[1] });
       try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      if (pointers.size >= 2) {
+        var ps = pinchStats();
+        pinch.active = true;
+        pinch.suppressTap = true;
+        pinch.lastDist = ps.dist;
+        pinch.lastMidX = ps.midX;
+        pinch.lastMidY = ps.midY;
+        app.drag.down = false; app.drag.moved = false; app.drag.pointerId = null;
+        app.hoverHex = null; app.hoverPetal = null;
+        return;
+      }
+      app.drag.down = true; app.drag.button = e.button; app.drag.pointerId = e.pointerId; app.drag.pointerType = e.pointerType || 'mouse';
+      app.drag.startX = p[0]; app.drag.startY = p[1]; app.drag.lastX = p[0]; app.drag.lastY = p[1]; app.drag.moved = false;
     });
     cv.addEventListener('pointermove', function (e) {
       var p = getPos(e);
-      if (app.drag.down) {
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: p[0], y: p[1] });
+      if (pinch.active && pointers.size >= 2) {
+        var ps = pinchStats();
+        app.view.panX += ps.midX - pinch.lastMidX;
+        app.view.panY += ps.midY - pinch.lastMidY;
+        if (pinch.lastDist > 10 && ps.dist > 10) {
+          zoomBy(ps.dist / pinch.lastDist, ps.midX, ps.midY);
+        }
+        pinch.lastDist = ps.dist;
+        pinch.lastMidX = ps.midX;
+        pinch.lastMidY = ps.midY;
+        return;
+      }
+      if (app.drag.down && e.pointerId === app.drag.pointerId) {
         var dx = p[0] - app.drag.lastX, dy = p[1] - app.drag.lastY;
-        if (!app.drag.moved && Math.hypot(p[0] - app.drag.startX, p[1] - app.drag.startY) > 6) app.drag.moved = true;
-        if (app.drag.moved) { app.view.panX += dx; app.view.panY += dy; app.hoverHex = null; }
+        var thresh = app.drag.pointerType === 'touch' ? 9 : 6;
+        if (!app.drag.moved && Math.hypot(p[0] - app.drag.startX, p[1] - app.drag.startY) > thresh) app.drag.moved = true;
+        if (app.drag.moved) { app.view.panX += dx; app.view.panY += dy; app.hoverHex = null; app.hoverPetal = null; }
         app.drag.lastX = p[0]; app.drag.lastY = p[1];
-      } else {
+      } else if (!pinch.active && e.pointerType !== 'touch') {
         var pt = hitTestFacingPetal(p[0], p[1]);
         if (pt) {
           app.hoverPetal = pt;
@@ -3920,11 +4117,18 @@
       }
     });
     var endDrag = function (e) {
-      if (!app.drag.down) return;
-      var wasLeftClick = (e.type === 'pointerup' && e.button === 0 && !app.drag.moved);
-      var wasRightClick = (e.type === 'pointerup' && e.button === 2 && !app.drag.moved);
-      app.drag.down = false; app.drag.button = -1;
+      pointers.delete(e.pointerId);
       try { cv.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (pinch.active || pinch.suppressTap) {
+        if (pointers.size < 2) pinch.active = false;
+        if (pointers.size === 0) pinch.suppressTap = false;
+        app.drag.down = false; app.drag.moved = false; app.drag.pointerId = null;
+        return;
+      }
+      if (!app.drag.down || e.pointerId !== app.drag.pointerId) return;
+      var wasLeftClick = (e.type === 'pointerup' && (e.button === 0 || e.pointerType === 'touch') && !app.drag.moved);
+      var wasRightClick = (e.type === 'pointerup' && e.button === 2 && !app.drag.moved);
+      app.drag.down = false; app.drag.button = -1; app.drag.pointerId = null;
       if (wasLeftClick) {
         var p = getPos(e);
         var pt = hitTestFacingPetal(p[0], p[1]);
@@ -3950,16 +4154,7 @@
     cv.addEventListener('wheel', function (e) {
       e.preventDefault();
       var p = getPos(e);
-      var oldZoom = app.view.zoom;
-      var nz = clamp(oldZoom * Math.exp(-e.deltaY * 0.0012), 0.75, 2.2);
-      if (Math.abs(nz - oldZoom) < 0.0001) return;
-      var sOld = fitScale();
-      var wx = CX + (p[0] - app.cssW / 2 - app.view.panX) / sOld;
-      var wy = CY + (p[1] - app.cssH / 2 - app.view.panY) / sOld;
-      app.view.zoom = nz;
-      var sNew = fitScale();
-      app.view.panX = p[0] - app.cssW / 2 - (wx - CX) * sNew;
-      app.view.panY = p[1] - app.cssH / 2 - (wy - CY) * sNew;
+      zoomBy(Math.exp(-e.deltaY * 0.0012), p[0], p[1]);
     }, { passive: false });
   }
 
@@ -3970,6 +4165,7 @@
       var closed = false;
       modals.forEach(function (m) { if (m && m.classList.contains('is-open')) { closeModal(m); closed = true; } });
       if (closed) { e.preventDefault(); return; }
+      if (app.sheetOpen) { closeSheet(); e.preventDefault(); return; }
       if (app.facingPickerOpen) { app.facingPickerOpen = false; SoundFX.click(); renderAll(); e.preventDefault(); return; }
       if (app.selectedTargetId) { app.selectedTargetId = null; renderAll(); e.preventDefault(); return; }
       return;
@@ -3998,9 +4194,42 @@
     on(els.btnNewGame, 'click', function () { SoundFX.ensure(); syncNewGameForm(); openModal(els.newGameModal); });
     on(els.btnAid, 'click', function () { SoundFX.ensure(); SoundFX.click(); openModal(els.aidModal); });
     on(els.btnSound, 'click', function () { app.soundOn = !app.soundOn; SoundFX.click(); renderAll(); });
+    on(els.btnZoomIn, 'click', function () { SoundFX.ensure(); zoomBy(1.25); SoundFX.click(); });
+    on(els.btnZoomOut, 'click', function () { SoundFX.ensure(); zoomBy(1 / 1.25); SoundFX.click(); });
     on(els.btnResetView, 'click', function () { app.view.zoom = 1; app.view.panX = 0; app.view.panY = 0; SoundFX.click(); });
     on(els.btnToggleCoords, 'click', function () { app.showCoords = !app.showCoords; SoundFX.click(); renderAll(); });
     on(els.btnToggleArcs, 'click', function () { app.showArcs = !app.showArcs; SoundFX.click(); renderAll(); });
+
+    // mobile bottom command bar & slide-up Admiralty sheet
+    on(els.btnMobDossier, 'click', function () { SoundFX.ensure(); SoundFX.click(); openSheet('dossier'); });
+    on(els.btnMobRoster, 'click', function () { SoundFX.ensure(); SoundFX.click(); openSheet('roster'); });
+    on(els.btnMobUndo, 'click', function () { SoundFX.ensure(); doUndo(); });
+    on(els.btnMobEndPhase, 'click', function () { SoundFX.ensure(); doEndPhase(); });
+    on(els.btnCloseSheet, 'click', function () { SoundFX.click(); closeSheet(); });
+    on(els.sheetBackdrop, 'click', function () { SoundFX.click(); closeSheet(); });
+    on(els.sheetSeg, 'click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.sseg-btn[data-sheet-view]') : null;
+      if (!b) return;
+      SoundFX.click();
+      setSheetView(b.getAttribute('data-sheet-view'));
+    });
+    if (els.sheetHead) {
+      var sy0 = null;
+      els.sheetHead.addEventListener('pointerdown', function (e) { sy0 = e.clientY; });
+      els.sheetHead.addEventListener('pointerup', function (e) {
+        if (sy0 != null && e.clientY - sy0 > 42) { SoundFX.click(); closeSheet(); }
+        sy0 = null;
+      });
+      els.sheetHead.addEventListener('pointercancel', function () { sy0 = null; });
+    }
+    window.addEventListener('resize', function () {
+      var mob = isMobileLayout();
+      if (!mob && app.sheetOpen) closeSheet();
+      if (app.lastMobLayout !== mob) {
+        app.lastMobLayout = mob;
+        renderAll();
+      }
+    });
 
     // setup bar
     on(els.setupFacingGroup, 'click', function (e) {
@@ -4127,6 +4356,8 @@
     }
     bindCanvas();
     bindUi();
+    app.lastMobLayout = isMobileLayout();
+    syncSheetUi();
     switchTab('units');
     if (els.btnToggleCoords) els.btnToggleCoords.classList.add('is-active');
     if (els.btnToggleArcs) els.btnToggleArcs.classList.add('is-active');

@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07111e">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="困兽犹斗 · 日德兰海战 1916 — 1916 北海海军司令部海图台上的六角格桌面战棋">
 <title>困兽犹斗 · 日德兰海战 1916</title>
@@ -13,7 +14,7 @@
 <!-- ══════════════════════════ TOP COMMAND BAR ══════════════════════════ -->
 <header class="topbar">
   <div class="topbar-left">
-    <a class="hub-back" href="../index.html" title="返回奇思游乐场主页">← 主页</a>
+    <a class="hub-back" href="../index.html" title="返回奇思游乐场主页" aria-label="返回主页">←<span class="hub-back-lbl"> 主页</span></a>
     <div class="crest" aria-hidden="true">
       <svg viewBox="0 0 64 64" role="img" aria-label="海军部徽章">
         <defs>
@@ -76,9 +77,13 @@
   </div>
 
   <div class="topbar-right">
-    <button type="button" class="btn btn-top" id="btnNewGame" title="选择规则并开始新的战局">新开战局</button>
-    <button type="button" class="btn btn-top" id="btnAid" title="炮击裁定表与规则速查">辅助卡 / CRT</button>
-    <button type="button" class="btn btn-top btn-sound" id="btnSound" aria-pressed="true" title="切换音效开关">音效：开</button>
+    <button type="button" class="btn btn-top" id="btnNewGame" title="选择规则并开始新的战局" aria-label="新开战局">
+      <svg class="top-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 5.6 8.1l-1.5-.6A4.4 4.4 0 1 1 8 3.6V6l3.6-2.8L8 .4V2Z" fill="currentColor"/></svg><span class="top-lbl">新开战局</span>
+    </button>
+    <button type="button" class="btn btn-top" id="btnAid" title="炮击裁定表与规则速查" aria-label="辅助卡与规则">
+      <svg class="top-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11v-11Zm1.6 1.6v2.2h7.8V4.1H4.1Zm0 3.6v1.6h3.2V7.7H4.1Zm4.6 0v1.6h3.2V7.7H8.7Zm-4.6 2.8v1.4h3.2v-1.4H4.1Zm4.6 0v1.4h3.2v-1.4H8.7Z" fill="currentColor"/></svg><span class="top-lbl">辅助卡 / CRT</span>
+    </button>
+    <button type="button" class="btn btn-top btn-sound" id="btnSound" aria-pressed="true" title="切换音效开关" aria-label="切换音效"><span class="top-lbl">音效</span></button>
   </div>
 </header>
 
@@ -94,7 +99,9 @@
 
     <!-- Floating top-right view controls -->
     <div class="map-tools" role="toolbar" aria-label="海图视图控制">
-      <button type="button" class="tool-btn" id="btnResetView" title="将海图缩放与视角恢复为全局视图">复位视角</button>
+      <button type="button" class="tool-btn tool-zoom" id="btnZoomIn" title="放大海图" aria-label="放大海图">＋</button>
+      <button type="button" class="tool-btn tool-zoom" id="btnZoomOut" title="缩小海图" aria-label="缩小海图">－</button>
+      <button type="button" class="tool-btn" id="btnResetView" title="将海图缩放与视角恢复为全局视图">复位</button>
       <button type="button" class="tool-btn" id="btnToggleCoords" aria-pressed="false" title="显示 / 隐藏六角格坐标与交点编号">坐标</button>
       <button type="button" class="tool-btn" id="btnToggleArcs" aria-pressed="false" title="显示 / 隐藏所选舰船的射界与射程">射界</button>
     </div>
@@ -110,6 +117,9 @@
 
     <!-- Dice / result toast -->
     <div class="dice-toast" id="diceToast" role="status" aria-live="assertive" hidden></div>
+
+    <!-- Mobile compact warning strip (mirrors phaseWarning when sheet is closed) -->
+    <div class="mob-warn-strip" id="mobWarnStrip" role="alert" hidden></div>
 
     <!-- Floating contextual action dock -->
     <div class="action-bar" id="actionBar">
@@ -184,9 +194,25 @@
     </div>
   </section>
 
-  <!-- ─────────── ADMIRALTY COMMAND PANEL ─────────── -->
-  <aside class="side-panel" aria-label="司令部指挥面板">
+  <!-- Mobile slide-up sheet backdrop -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
 
+  <!-- ─────────── ADMIRALTY COMMAND PANEL (Desktop Sidebar / Mobile Bottom Sheet) ─────────── -->
+  <aside class="side-panel" id="sidePanel" aria-label="司令部指挥面板">
+
+    <!-- Mobile bottom-sheet header (hidden on desktop) -->
+    <div class="sheet-head" id="sheetHead">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head-row">
+        <div class="sheet-seg" id="sheetSeg" role="tablist" aria-label="移动面板视图切换">
+          <button type="button" class="sseg-btn is-active" data-sheet-view="dossier">作战 &amp; 档案</button>
+          <button type="button" class="sseg-btn" data-sheet-view="roster">名册 &amp; 战报</button>
+        </div>
+        <button type="button" class="sheet-close" id="btnCloseSheet" aria-label="收起指挥面板">收起 ✕</button>
+      </div>
+    </div>
+
+    <div class="side-scroll">
     <!-- 1. Phase control -->
     <section class="card phase-card" aria-label="回合与阶段控制">
       <div class="card-head">
@@ -248,9 +274,25 @@
         <div id="combatLog" class="combat-log" aria-live="polite"></div>
       </div>
     </section>
+    </div>
 
   </aside>
 </main>
+
+<!-- ══════════════════════════ MOBILE PERSISTENT COMMAND BAR (<1024px) ══════════════════════════ -->
+<nav class="mobile-bar" id="mobileBar" aria-label="移动端底部快捷指挥栏">
+  <button type="button" class="mbar-btn mbar-dossier" id="btnMobDossier" aria-expanded="false">
+    <span class="mbar-dot" id="mobWarnDot" hidden></span>
+    <span class="mbar-main" id="mobDossierLabel">⚓ 舰队档案</span>
+    <span class="mbar-sub" id="mobDossierSub">点选舰船查看</span>
+  </button>
+  <button type="button" class="mbar-btn mbar-roster" id="btnMobRoster" aria-expanded="false">
+    <span class="mbar-main">名册 · 战报</span>
+    <span class="mbar-sub" id="mobRosterSub">舰队 / 电文</span>
+  </button>
+  <button type="button" class="mbar-btn mbar-undo" id="btnMobUndo" title="撤销上一步" aria-label="撤销上一步" disabled>↶</button>
+  <button type="button" class="mbar-btn mbar-end" id="btnMobEndPhase">结束移动 →</button>
+</nav>
 
 <!-- ══════════════════════════ MODAL 1 · NEW GAME ══════════════════════════ -->
 <div class="modal-backdrop" id="newGameModal" role="dialog" aria-modal="true" aria-labelledby="newGameTitle">
