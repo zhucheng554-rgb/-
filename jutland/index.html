@@ -3,305 +3,465 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#07111e">
+<meta name="theme-color" content="#141a22">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="困兽犹斗 · 日德兰海战 1916 — 1916 北海海军司令部海图台上的六角格桌面战棋">
+<meta name="description" content="困兽犹斗 · 日德兰海战 1916 — 经典桌面六角格海战兵棋网页版">
 <title>困兽犹斗 · 日德兰海战 1916</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="is-title-open">
 
-<!-- ══════════════════════════ TOP COMMAND BAR ══════════════════════════ -->
-<header class="topbar">
-  <div class="topbar-left">
-    <a class="hub-back" href="../index.html" title="返回奇思游乐场主页" aria-label="返回主页">←<span class="hub-back-lbl"> 主页</span></a>
-    <div class="crest" aria-hidden="true">
-      <svg viewBox="0 0 64 64" role="img" aria-label="海军部徽章">
-        <defs>
-          <radialGradient id="crestBrass" cx="34%" cy="26%" r="82%">
-            <stop offset="0" stop-color="#f8e8bd"/>
-            <stop offset="0.5" stop-color="#c8a45c"/>
-            <stop offset="1" stop-color="#6e5222"/>
-          </radialGradient>
-          <linearGradient id="crestSea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1d3859"/>
-            <stop offset="1" stop-color="#091321"/>
-          </linearGradient>
-        </defs>
-        <circle cx="32" cy="32" r="30" fill="url(#crestBrass)" stroke="#55401a" stroke-width="1.6"/>
-        <circle cx="32" cy="32" r="25.5" fill="url(#crestSea)" stroke="#6f5527" stroke-width="1.2"/>
-        <g stroke="#c8a45c" stroke-width="1.3" opacity="0.8" stroke-linecap="round">
-          <line x1="32" y1="7.5" x2="32" y2="11.5"/>
-          <line x1="32" y1="52.5" x2="32" y2="56.5"/>
-          <line x1="7.5" y1="32" x2="11.5" y2="32"/>
-          <line x1="52.5" y1="32" x2="56.5" y2="32"/>
-        </g>
-        <path d="M18 22 Q24 12 32 12 Q40 12 46 22" fill="none" stroke="#c8a45c" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
-        <g fill="none" stroke="#f3e3b6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="32" cy="21.5" r="3.1"/>
-          <line x1="32" y1="24.8" x2="32" y2="46"/>
-          <line x1="25.8" y1="29.5" x2="38.2" y2="29.5"/>
-          <path d="M20 38.5 Q21.5 47 32 47 Q42.5 47 44 38.5"/>
-        </g>
-        <path d="M20 38.5 l-2.7 -3 M20 38.5 l3.9 -1.3 M44 38.5 l2.7 -3 M44 38.5 l-3.9 -1.3" stroke="#f3e3b6" stroke-width="2.3" stroke-linecap="round" fill="none"/>
-      </svg>
-    </div>
-    <div class="brand">
-      <h1 class="brand-title">困兽犹斗</h1>
-      <p class="brand-sub">日德兰海战 · 1916</p>
-    </div>
-  </div>
+<!-- ══════════════════════════ 1. COMMERCIAL WARGAME TITLE SCREEN ══════════════════════════ -->
+<section class="title-screen" id="titleScreen" aria-label="游戏主菜单">
+  <div class="title-bg" aria-hidden="true"></div>
+  <div class="title-vignette" aria-hidden="true"></div>
+  <div class="title-grid-lines" aria-hidden="true"></div>
 
-  <div class="status-strip" aria-live="polite">
-    <div class="pill pill-turn" title="当前回合 / 总回合数">
-      <span class="pill-k">回合</span>
-      <span class="pill-v" id="turnBadge">第 1 回合</span>
-    </div>
-    <div class="pill pill-dn" title="昼夜状态：夜间射程上限降为 2 格">
-      <span class="pill-v" id="dayNightBadge">白昼</span>
-    </div>
-    <div class="pill pill-wind" id="windBadge" title="风向：决定雨雾漂移方向">
-      <span class="pill-k">风</span>
-      <svg id="windArrow" class="wind-arrow" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2.2 L17.2 12.4 H13.8 V21.5 H10.2 V12.4 H6.8 Z" fill="currentColor"/>
-      </svg>
-      <span class="pill-v" id="windDirText">北</span>
-    </div>
-    <div class="pill pill-phase" id="phaseBadge">德军 · 主动移动</div>
-    <div class="scoreboard" aria-label="胜利点数对比">
-      <span class="sb-side sb-de"><span class="sb-tag">德</span><b id="scoreDe">0</b></span>
-      <span class="sb-colon">:</span>
-      <span class="sb-side sb-gb"><b id="scoreGb">0</b><span class="sb-tag">英</span></span>
-      <span class="sb-diff" id="scoreDiff">差值 0</span>
-    </div>
-  </div>
+  <div class="title-frame">
+    <div class="title-corner tl" aria-hidden="true"></div>
+    <div class="title-corner tr" aria-hidden="true"></div>
+    <div class="title-corner bl" aria-hidden="true"></div>
+    <div class="title-corner br" aria-hidden="true"></div>
+    <a class="title-hub-back" href="../index.html" title="返回奇思游乐场主页">← 返回奇思游乐场</a>
 
-  <div class="topbar-right">
-    <button type="button" class="btn btn-top" id="btnNewGame" title="选择规则并开始新的战局" aria-label="新开战局">
-      <svg class="top-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 5.6 8.1l-1.5-.6A4.4 4.4 0 1 1 8 3.6V6l3.6-2.8L8 .4V2Z" fill="currentColor"/></svg><span class="top-lbl">新开战局</span>
-    </button>
-    <button type="button" class="btn btn-top" id="btnAid" title="炮击裁定表与规则速查" aria-label="辅助卡与规则">
-      <svg class="top-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h11v11h-11v-11Zm1.6 1.6v2.2h7.8V4.1H4.1Zm0 3.6v1.6h3.2V7.7H4.1Zm4.6 0v1.6h3.2V7.7H8.7Zm-4.6 2.8v1.4h3.2v-1.4H4.1Zm4.6 0v1.4h3.2v-1.4H8.7Z" fill="currentColor"/></svg><span class="top-lbl">辅助卡 / CRT</span>
-    </button>
-    <button type="button" class="btn btn-top btn-sound" id="btnSound" aria-pressed="true" title="切换音效开关" aria-label="切换音效"><span class="top-lbl">音效</span></button>
-  </div>
-</header>
-
-<!-- ══════════════════════════ MAIN SPLIT STAGE ══════════════════════════ -->
-<main class="stage">
-
-  <!-- ─────────── MAP STAGE ─────────── -->
-  <section class="map-stage" id="mapStage" aria-label="北海海图台">
-    <canvas id="mapCanvas" aria-label="日德兰海战六角格海图"></canvas>
-
-    <!-- Floating top-left HUD prompt -->
-    <div class="map-prompt" id="mapPrompt" role="status" aria-live="polite">选择己方舰队移动，或点击前进 / 转向</div>
-
-    <!-- Floating top-right view controls -->
-    <div class="map-tools" role="toolbar" aria-label="海图视图控制">
-      <button type="button" class="tool-btn tool-zoom" id="btnZoomIn" title="放大海图" aria-label="放大海图">＋</button>
-      <button type="button" class="tool-btn tool-zoom" id="btnZoomOut" title="缩小海图" aria-label="缩小海图">－</button>
-      <button type="button" class="tool-btn" id="btnResetView" title="将海图缩放与视角恢复为全局视图">复位</button>
-      <button type="button" class="tool-btn" id="btnToggleCoords" aria-pressed="false" title="显示 / 隐藏六角格坐标与交点编号">坐标</button>
-      <button type="button" class="tool-btn" id="btnToggleArcs" aria-pressed="false" title="显示 / 隐藏所选舰船的射界与射程">射界</button>
-    </div>
-
-    <!-- Nightfall banner -->
-    <div class="night-banner" id="nightBanner" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="nb-icon">
-        <path d="M20.5 14.6 A8.8 8.8 0 1 1 9.4 3.5 A7.2 7.2 0 0 0 20.5 14.6 Z" fill="currentColor"/>
-      </svg>
-      <span class="nb-main">夜幕降临 · 北海夜战</span>
-      <span class="nb-sub">射程上限 2 格 · 雨雾修正 −2</span>
-    </div>
-
-    <!-- Dice / result toast -->
-    <div class="dice-toast" id="diceToast" role="status" aria-live="assertive" hidden></div>
-
-    <!-- Mobile compact warning strip (mirrors phaseWarning when sheet is closed) -->
-    <div class="mob-warn-strip" id="mobWarnStrip" role="alert" hidden></div>
-
-    <!-- Floating contextual action dock -->
-    <div class="action-bar" id="actionBar">
-
-      <!-- Custom setup bar (SETUP) -->
-      <div class="action-group setup-bar" id="setupBar" hidden>
-        <span class="ag-label">自定义初设</span>
-        <span class="setup-prompt" id="setupPrompt">点击舰船后在海图上选择空位部署；先统一选择本方初始朝向。</span>
-        <span class="fg-label">初始朝向</span>
-        <div class="facing-group" id="setupFacingGroup" role="group" aria-label="本方初始朝向">
-          <button type="button" class="face-btn" data-facing="1" title="朝向北 N" aria-label="朝向北"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>北</span></button>
-          <button type="button" class="face-btn" data-facing="2" title="朝向东偏北 NE" aria-label="朝向东偏北"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(60deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>东北</span></button>
-          <button type="button" class="face-btn" data-facing="3" title="朝向东偏南 SE" aria-label="朝向东偏南"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(120deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>东南</span></button>
-          <button type="button" class="face-btn" data-facing="4" title="朝向南 S" aria-label="朝向南"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>南</span></button>
-          <button type="button" class="face-btn" data-facing="5" title="朝向西偏南 SW" aria-label="朝向西偏南"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(240deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>西南</span></button>
-          <button type="button" class="face-btn" data-facing="6" title="朝向西偏北 NW" aria-label="朝向西偏北"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(300deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>西北</span></button>
+    <div class="title-layout">
+      <!-- Left: Campaign Title & Brass Crest -->
+      <div class="title-hero">
+        <div class="title-kicker">
+          <span class="kicker-bar"></span>
+          <span>1916 · 5月31日 · 北海斯卡格拉克海峡</span>
+          <span class="kicker-bar"></span>
         </div>
-        <span class="ag-sep" aria-hidden="true"></span>
-        <button type="button" class="btn btn-sm" id="btnUseRecommended" title="放弃手动摆放，恢复历史推荐初设">采用推荐初设</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btnFinishSetup" title="校验部署并开始第 1 回合">完成初设 · 开战</button>
+
+        <div class="title-emblem-row">
+          <div class="title-crest" aria-hidden="true">
+            <img src="assets/emblem.jpg" alt="" draggable="false">
+          </div>
+          <div class="title-heading-group">
+            <h1 class="title-main">困兽犹斗</h1>
+            <div class="title-sub">日德兰海战 · JUTLAND 1916</div>
+          </div>
+        </div>
+
+        <p class="title-tagline">经典桌面六角格海战兵棋 · 德意志帝国公海舰队 vs 英国皇家海军大舰队</p>
+
+        <div class="title-badges">
+          <span class="t-badge">180 格北海海图</span>
+          <span class="t-badge">CRT 炮击裁定表</span>
+          <span class="t-badge">5 项历史可选规则</span>
+          <span class="t-badge">人机 / 双人热座</span>
+        </div>
       </div>
 
-      <!-- Zone choice bar (PREP_CHOOSE_ZONE) -->
-      <div class="action-group zone-bar" id="zonePromptBar" hidden>
-        <span class="ag-label">边缘划定</span>
-        <span class="zone-text" id="zonePromptText">请在地图边缘选择增援区 / 撤退区</span>
+      <!-- Right: Tactile Wargame Menu Plate -->
+      <div class="title-menu-plate">
+        <div class="plate-rivets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="plate-header">ADMIRALTY COMMAND · 作战指令</div>
+
+        <div class="title-actions">
+          <button type="button" class="wbtn wbtn-resume" id="btnTitleResume" hidden>
+            <span class="wbtn-ico">▶</span>
+            <span class="wbtn-copy">
+              <strong>继续上次战役</strong>
+              <small id="titleResumeSub">第 1 回合 · 德 0 : 0 英</small>
+            </span>
+          </button>
+
+          <button type="button" class="wbtn wbtn-primary" id="btnTitleQuick">
+            <span class="wbtn-ico">⚔</span>
+            <span class="wbtn-copy">
+              <strong>快速开战</strong>
+              <small>1916 历史推荐初设 · 执德军迎战 AI 司令</small>
+            </span>
+          </button>
+
+          <button type="button" class="wbtn wbtn-steel" id="btnTitleSetup">
+            <span class="wbtn-ico">🧭</span>
+            <span class="wbtn-copy">
+              <strong>战役设定 / 自定义</strong>
+              <small>选择阵营、AI 难度、热座模式与可选规则</small>
+            </span>
+          </button>
+
+          <div class="title-sub-row is-three">
+            <button type="button" class="wbtn wbtn-compact" id="btnTitleRulebook">
+              <span class="wbtn-ico">📖</span>
+              <span>规则书</span>
+            </button>
+            <button type="button" class="wbtn wbtn-compact" id="btnTitleAid">
+              <span class="wbtn-ico">📋</span>
+              <span>CRT表</span>
+            </button>
+            <button type="button" class="wbtn wbtn-compact" id="btnTitleSound" aria-pressed="true">
+              <span class="wbtn-ico" id="titleSoundIco">🔊</span>
+              <span id="titleSoundTxt">音效：开</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="title-foot-meta">
+          <span>WEB HEX WARGAME · 桌面 / 触屏</span>
+          <span>v1.2 REAL AUDIO</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ 2. IN-GAME WARGAME BATTLEFIELD SHELL ══════════════════════════ -->
+<div class="game-shell" id="gameShell">
+
+  <!-- ─────────── TOP TACTICAL COMMAND BAR ─────────── -->
+  <header class="hud-top">
+    <div class="hud-top-left">
+      <a class="hud-pill-btn hud-hub-back" href="../index.html" title="保存进度并返回奇思游乐场主页" aria-label="返回游乐场主页">
+        <span aria-hidden="true">←</span>
+        <span class="hud-btn-lbl">主页</span>
+      </a>
+      <button type="button" class="hud-sq-btn" id="btnMenu" title="战术菜单与设置" aria-label="菜单">
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 4h13v1.8h-13V4Zm0 4.1h13v1.8h-13V8.1Zm0 4.1h13V14h-13v-1.8Z" fill="currentColor"/></svg>
+      </button>
+
+      <!-- Turn & Phase Plaque -->
+      <div class="turn-plaque" id="turnPlaque">
+        <span class="tp-turn" id="turnBadge">T1/9 · 先手</span>
+        <span class="tp-phase" id="phaseBadge">德军 · 主动移动</span>
+      </div>
+
+      <!-- Weather / Day-Night & Wind Dial -->
+      <div class="env-plaque" id="envPlaque" title="昼夜状态与当前风向（决定海雾漂移）">
+        <span class="env-dn" id="dayNightBadge">☀ 白昼</span>
+        <span class="env-sep" aria-hidden="true"></span>
+        <span class="env-wind" id="windBadge">
+          <svg id="windArrow" class="wind-arrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.2 L17.6 12.8 H13.8 V21.5 H10.2 V12.8 H6.4 Z" fill="currentColor"/>
+          </svg>
+          <span id="windDirText">北风</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Center: Commercial Wargame VP Tug-of-War Gauge -->
+    <div class="vp-gauge" id="vpGauge" title="胜利点天平：德军净胜 ≥ +3 判德军胜利，否则英军胜利">
+      <div class="vp-side vp-de">
+        <span class="vp-flag" aria-hidden="true"></span>
+        <span class="vp-lbl">德</span>
+        <b class="vp-num" id="scoreDe">0</b>
+      </div>
+      <div class="vp-meter-col">
+        <div class="vp-bar">
+          <div class="vp-bar-de" id="vpBarDe" style="width:50%"></div>
+          <div class="vp-bar-gb" id="vpBarGb" style="width:50%"></div>
+          <div class="vp-threshold" title="德军胜利线 (+3)"></div>
+        </div>
+        <div class="vp-diff" id="scoreDiff">净胜 0 · 需 ≥+3</div>
+      </div>
+      <div class="vp-side vp-gb">
+        <b class="vp-num" id="scoreGb">0</b>
+        <span class="vp-lbl">英</span>
+        <span class="vp-flag" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <!-- Right: Utility Switches -->
+    <div class="hud-top-right">
+      <button type="button" class="hud-pill-btn" id="btnRulebook" title="查阅完整官方规则书（含图解与搜索）" aria-label="规则书">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.2 2.4h4.5c1.1 0 1.8.4 2.3 1 .5-.6 1.2-1 2.3-1h2.5v10.8h-2.5c-1.1 0-1.9.3-2.3.9-.4-.6-1.2-.9-2.3-.9H2.2V2.4Zm1.5 1.5v7.8h3c.8 0 1.4.2 1.8.6V4.5c-.4-.4-1-.6-1.8-.6h-3Zm6.3.6v7.8c.4-.4 1-.6 1.8-.6h.9V3.9h-.9c-.8 0-1.4.2-1.8.6Z" fill="currentColor"/></svg>
+        <span class="hud-btn-lbl">规则书</span>
+      </button>
+      <button type="button" class="hud-pill-btn" id="btnAid" title="炮击裁定表与兵棋规则速查" aria-label="辅助卡与CRT">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2h11v12h-11V2Zm1.6 1.6v2.1h7.8V3.6H4.1Zm0 3.5v1.6h3.2V7.1H4.1Zm4.6 0v1.6h3.2V7.1H8.7Zm-4.6 2.9v1.6h3.2V10H4.1Zm4.6 0v1.6h3.2V10H8.7Z" fill="currentColor"/></svg>
+        <span class="hud-btn-lbl">CRT表</span>
+      </button>
+      <button type="button" class="hud-pill-btn" id="btnLedger" title="战斗序列、回合轨道、增援与电文战报" aria-label="战斗序列与战报">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v1.7h-11V3Zm0 4.1h11v1.7h-11V7.1Zm0 4.1h7.6v1.7H2.5v-1.7Z" fill="currentColor"/></svg>
+        <span class="hud-btn-lbl">序列·战报</span>
+        <span class="ledger-badge" id="ledgerCountBadge">4</span>
+      </button>
+      <button type="button" class="hud-sq-btn hud-sound-btn" id="btnSound" aria-pressed="true" title="切换海战音效" aria-label="切换音效">
+        <span id="soundBtnIco">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ─────────── FULL-BLEED HEX MAP STAGE ─────────── -->
+  <main class="map-stage" id="mapStage" aria-label="日德兰北海六角格战棋海图">
+    <canvas id="mapCanvas" aria-label="日德兰海战六角格海图"></canvas>
+
+    <!-- Slim Tactical Order Hint Strip (top-left) -->
+    <div class="map-prompt" id="mapPrompt" role="status" aria-live="polite">
+      <span class="prompt-dot" aria-hidden="true"></span>
+      <span id="mapPromptText">点选己方战舰前进或转向</span>
+    </div>
+
+    <!-- Floating Map Tool Rail (right edge) -->
+    <div class="map-rail" role="toolbar" aria-label="海图工具栏">
+      <button type="button" class="rail-btn rail-zoom" id="btnZoomIn" title="放大海图" aria-label="放大">＋</button>
+      <button type="button" class="rail-btn rail-zoom" id="btnZoomOut" title="缩小海图" aria-label="缩小">－</button>
+      <button type="button" class="rail-btn" id="btnResetView" title="全局视图复位" aria-label="复位">全局</button>
+      <span class="rail-div" aria-hidden="true"></span>
+      <button type="button" class="rail-btn is-active" id="btnToggleCoords" aria-pressed="true" title="显示 / 隐藏六角格坐标与边缘编号">坐标</button>
+      <button type="button" class="rail-btn is-active" id="btnToggleArcs" aria-pressed="true" title="显示 / 隐藏射界与射程扇区">射界</button>
+    </div>
+
+    <!-- Nightfall Alert Banner -->
+    <div class="night-banner" id="nightBanner" hidden>
+      <span class="nb-ico" aria-hidden="true">🌙</span>
+      <div class="nb-copy">
+        <strong class="nb-main">夜幕降临 · 北海夜战开始</strong>
+        <span class="nb-sub">最大射程降至 2 格 · 雨雾射击修正升至 −2</span>
+      </div>
+    </div>
+
+    <!-- Tactile Commercial Wargame CRT Dice & Event Banner -->
+    <div class="combat-toast" id="diceToast" role="status" aria-live="assertive" hidden></div>
+
+    <!-- Momentum / Stacking Warning Ribbon -->
+    <div class="deck-warn-strip" id="phaseWarning" role="alert" hidden></div>
+  </main>
+
+  <!-- ─────────── BOTTOM COMMERCIAL WARGAME COMMAND DECK ─────────── -->
+  <footer class="cmd-deck" id="cmdDeck" aria-label="兵棋战术指挥台">
+
+    <!-- 1. Left: Physical Wargame Counter Inspector Plaque -->
+    <button type="button" class="deck-unit-card" id="deckUnitCard" title="点击展开完整舰船档案与实力阶梯">
+      <div class="duc-empty" id="ducEmpty">
+        <div class="duc-empty-badge" aria-hidden="true">⚓</div>
+        <div class="duc-empty-copy">
+          <strong id="ducEmptyTitle">未选中舰队</strong>
+          <span id="ducEmptySub">点击海图舰船查看攻防与阶梯</span>
+        </div>
+      </div>
+      <div class="duc-active" id="ducActive" hidden>
+        <div class="duc-top">
+          <span class="duc-faction-bar" id="ducFactionBar"></span>
+          <div class="duc-art-box"><img id="ducShipImg" src="" alt="" draggable="false"></div>
+          <div class="duc-title-col">
+            <div class="duc-name-row">
+              <strong class="duc-name" id="ducName">吕佐夫</strong>
+              <span class="duc-class" id="ducClass">主力舰</span>
+            </div>
+            <div class="duc-pips-row">
+              <span class="duc-pips" id="ducPips"></span>
+              <span class="duc-hp-txt" id="ducHpTxt">4/4</span>
+              <span class="duc-flags" id="ducFlags"></span>
+            </div>
+          </div>
+          <span class="duc-more-tag" aria-hidden="true">档案 ▲</span>
+        </div>
+        <div class="duc-stats">
+          <span class="duc-stat is-atk"><small>攻</small><b id="ducAtk">5</b></span>
+          <span class="duc-stat is-def"><small>防</small><b id="ducDef">4</b></span>
+          <span class="duc-stat is-mp"><small>移</small><b id="ducMp">3</b></span>
+          <span class="duc-stat is-rng"><small>射</small><b id="ducRng">4</b></span>
+        </div>
+      </div>
+    </button>
+
+    <!-- 2. Center: Contextual Tactical Orders (Move / Fire / Setup / Zone) -->
+    <div class="deck-orders" id="actionBar">
+
+      <!-- Custom Setup Controls -->
+      <div class="order-group setup-bar" id="setupBar" hidden>
+        <div class="setup-top-row">
+          <span class="og-tag">自定义初设</span>
+          <span class="setup-prompt" id="setupPrompt">依次点击绿色高亮格部署舰船</span>
+        </div>
+        <div class="setup-bottom-row">
+          <div class="facing-group" id="setupFacingGroup" role="group" aria-label="本方统一初始朝向">
+            <button type="button" class="face-btn" data-facing="1" title="北 N"><span>↑</span><small>北</small></button>
+            <button type="button" class="face-btn" data-facing="2" title="东北 NE"><span style="transform:rotate(60deg)">↑</span><small>东北</small></button>
+            <button type="button" class="face-btn" data-facing="3" title="东南 SE"><span style="transform:rotate(120deg)">↑</span><small>东南</small></button>
+            <button type="button" class="face-btn" data-facing="4" title="南 S"><span style="transform:rotate(180deg)">↑</span><small>南</small></button>
+            <button type="button" class="face-btn" data-facing="5" title="西南 SW"><span style="transform:rotate(240deg)">↑</span><small>西南</small></button>
+            <button type="button" class="face-btn" data-facing="6" title="西北 NW"><span style="transform:rotate(300deg)">↑</span><small>西北</small></button>
+          </div>
+          <button type="button" class="cmd-btn cmd-steel" id="btnUseRecommended">推荐初设</button>
+          <button type="button" class="cmd-btn cmd-brass" id="btnFinishSetup">完成开战</button>
+        </div>
+      </div>
+
+      <!-- Zone Choice Controls -->
+      <div class="order-group zone-bar" id="zonePromptBar" hidden>
+        <span class="zone-text" id="zonePromptText">请选择海图高亮边缘作为增援 / 撤离区</span>
         <div class="zone-buttons" id="zoneButtons"></div>
       </div>
 
-      <!-- Movement controls -->
-      <div class="action-group move-controls" id="moveControls" hidden>
-        <div class="facing-picker" id="facingPicker" hidden role="group" aria-label="选择同格转向后的新朝向">
-          <span class="fp-title">同格转向 · 选择新朝向</span>
+      <!-- Movement Orders -->
+      <div class="order-group move-controls" id="moveControls" hidden>
+        <!-- Pop-out 6-way Compass Row -->
+        <div class="facing-picker" id="facingPicker" hidden role="group" aria-label="同格转向新朝向">
+          <span class="fp-title">同格转向 · 选择朝向</span>
           <div class="fp-row">
-            <button type="button" class="face-btn" data-facing="1" title="朝向北 N" aria-label="朝向北"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>北</span></button>
-            <button type="button" class="face-btn" data-facing="2" title="朝向东偏北 NE" aria-label="朝向东偏北"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(60deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>东北</span></button>
-            <button type="button" class="face-btn" data-facing="3" title="朝向东偏南 SE" aria-label="朝向东偏南"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(120deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>东南</span></button>
-            <button type="button" class="face-btn" data-facing="4" title="朝向南 S" aria-label="朝向南"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>南</span></button>
-            <button type="button" class="face-btn" data-facing="5" title="朝向西偏南 SW" aria-label="朝向西偏南"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(240deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>西南</span></button>
-            <button type="button" class="face-btn" data-facing="6" title="朝向西偏北 NW" aria-label="朝向西偏北"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(300deg)"><path d="M12 2.5 L18.5 13 H14 V21 H10 V13 H5.5 Z" fill="currentColor"/></svg><span>西北</span></button>
+            <button type="button" class="face-btn" data-facing="1" title="北 N"><span>↑</span><small>北</small></button>
+            <button type="button" class="face-btn" data-facing="2" title="东北 NE"><span style="transform:rotate(60deg)">↑</span><small>东北</small></button>
+            <button type="button" class="face-btn" data-facing="3" title="东南 SE"><span style="transform:rotate(120deg)">↑</span><small>东南</small></button>
+            <button type="button" class="face-btn" data-facing="4" title="南 S"><span style="transform:rotate(180deg)">↑</span><small>南</small></button>
+            <button type="button" class="face-btn" data-facing="5" title="西南 SW"><span style="transform:rotate(240deg)">↑</span><small>西南</small></button>
+            <button type="button" class="face-btn" data-facing="6" title="西北 NW"><span style="transform:rotate(300deg)">↑</span><small>西北</small></button>
           </div>
         </div>
-        <button type="button" class="btn act-btn" id="btnStepForward" title="沿当前朝向前进 1 格（1 MP；驶入雨雾区 1.5 MP）">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 L13.4 9 H10.3 V14.4 H5.7 V9 H2.6 Z" fill="currentColor"/></svg>前进 1 格
+
+        <button type="button" class="cmd-btn cmd-move" id="btnStepForward" title="沿舰艏方向前进 1 格 (W)">
+          <span class="cb-ico">▲</span><span class="cb-lbl">前进</span>
         </button>
-        <button type="button" class="btn act-btn" id="btnFreeLeft" title="本次前进后免费左转 60°（每步一次）">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 2.2 L2.2 6.2 L6.6 10.2 V7.4 H9.2 A2.9 2.9 0 0 1 9.2 13.2 H5.4 V14.9 H9.2 A4.6 4.6 0 0 0 9.2 5.7 H6.6 Z" fill="currentColor"/></svg>左转 60°
+        <button type="button" class="cmd-btn cmd-free" id="btnFreeLeft" title="前进后免费左转 60° (Q)" hidden>
+          <span class="cb-ico">↺</span><span class="cb-lbl">左转</span>
         </button>
-        <button type="button" class="btn act-btn" id="btnFreeRight" title="本次前进后免费右转 60°（每步一次）">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.4 2.2 L13.8 6.2 L9.4 10.2 V7.4 H6.8 A2.9 2.9 0 0 0 6.8 13.2 H10.6 V14.9 H6.8 A4.6 4.6 0 0 1 6.8 5.7 H9.4 Z" fill="currentColor"/></svg>右转 60°
+        <button type="button" class="cmd-btn cmd-free" id="btnFreeRight" title="前进后免费右转 60° (E)" hidden>
+          <span class="cb-ico">↻</span><span class="cb-lbl">右转</span>
         </button>
-        <button type="button" class="btn act-btn" id="btnTurnInPlace" title="同格转向：主力舰 / 巡洋舰 1 MP，驱逐舰 0 MP，每阶段每舰一次">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.4 A6.6 6.6 0 1 1 1.4 8 H3.1 A4.9 4.9 0 1 0 8 3.1 V5.4 L4.6 2.7 L8 0 Z" fill="currentColor" transform="translate(0.9 1.2) scale(0.86)"/></svg>同格转向
+        <button type="button" class="cmd-btn cmd-steel" id="btnTurnInPlace" title="同格原地转向 (R)">
+          <span class="cb-ico">⟳</span><span class="cb-lbl">转向</span>
         </button>
-        <button type="button" class="btn act-btn btn-torp" id="btnTorpedo" title="驱逐舰鱼雷：消耗 1 MP，射向朝向格内的敌舰，每阶段一次">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 L10 5.6 L15 8 L10 10.4 L8 15 L6 10.4 L1 8 L6 5.6 Z" fill="currentColor"/></svg>发射鱼雷
+        <button type="button" class="cmd-btn cmd-torp" id="btnTorpedo" title="驱逐舰向朝向格发射鱼雷 (T)">
+          <span class="cb-ico">⚡</span><span class="cb-lbl">鱼雷</span>
         </button>
       </div>
 
-      <!-- Fire controls -->
-      <div class="action-group fire-controls" id="fireControls" hidden>
-        <div class="fire-summary" id="fireSummary">选择攻击舰与目标</div>
-        <div class="fire-actions">
-          <button type="button" class="btn btn-boost" id="btnToggleBoost" aria-pressed="false" hidden title="公海舰队炮术（10.2）：每回合一次，含德军主力舰的主炮射击骰点 +1">
-            <span class="boost-tag">10.2</span>公海炮术 +1
-          </button>
-          <button type="button" class="btn btn-fire" id="btnExecuteFire" title="结算本轮炮击">开火！</button>
-          <button type="button" class="btn btn-ghost" id="btnClearFire" title="清除当前开火选择">重选</button>
+      <!-- Fire / CRT Combat Forecast Orders -->
+      <div class="order-group fire-controls" id="fireControls" hidden>
+        <div class="fire-forecast" id="fireSummary">点击虚线框己方主力/巡洋舰，再点红框目标</div>
+        <div class="fire-btns">
+          <button type="button" class="cmd-btn cmd-boost" id="btnToggleBoost" aria-pressed="false" hidden title="公海舰队炮术 (10.2)：骰点 +1">★ +1</button>
+          <button type="button" class="cmd-btn cmd-fire" id="btnExecuteFire" title="执行炮击结算 (空格)">🔥 齐射开火</button>
+          <button type="button" class="cmd-btn cmd-ghost" id="btnClearFire" title="清除目标与攻击舰">重选</button>
         </div>
       </div>
 
+      <!-- Idle / AI Turn Readout -->
+      <div class="order-group ai-wait-bar" id="aiWaitBar" hidden>
+        <span class="ai-spinner" aria-hidden="true"></span>
+        <span id="aiWaitText">敌方司令部正在推演战术动作…</span>
+      </div>
     </div>
-  </section>
 
-  <!-- Mobile slide-up sheet backdrop -->
-  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+    <!-- 3. Right: Iconic Commercial Wargame Turn Cluster -->
+    <div class="deck-turn-cluster">
+      <button type="button" class="turn-util-btn" id="btnNextUnit" title="切换至下一艘待行动舰船 (Tab)">
+        <span class="tu-ico">⏭</span>
+        <span class="tu-lbl">下一舰</span>
+        <span class="tu-cnt" id="nextUnitCount">0</span>
+      </button>
+      <button type="button" class="turn-util-btn" id="btnUndo" title="撤销上一步移动 (Z)" disabled>
+        <span class="tu-ico">↶</span>
+        <span class="tu-lbl">撤销</span>
+        <span class="tu-cnt" id="undoCount" hidden>0</span>
+      </button>
+      <button type="button" class="end-phase-btn" id="btnEndPhase" title="结束当前行动阶段">
+        <span class="ep-main" id="endPhaseLabel">结束移动</span>
+        <span class="ep-sub" id="endPhaseSub">NEXT PHASE ▶</span>
+      </button>
+    </div>
 
-  <!-- ─────────── ADMIRALTY COMMAND PANEL (Desktop Sidebar / Mobile Bottom Sheet) ─────────── -->
-  <aside class="side-panel" id="sidePanel" aria-label="司令部指挥面板">
+  </footer>
 
-    <!-- Mobile bottom-sheet header (hidden on desktop) -->
-    <div class="sheet-head" id="sheetHead">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head-row">
-        <div class="sheet-seg" id="sheetSeg" role="tablist" aria-label="移动面板视图切换">
-          <button type="button" class="sseg-btn is-active" data-sheet-view="dossier">作战 &amp; 档案</button>
-          <button type="button" class="sseg-btn" data-sheet-view="roster">名册 &amp; 战报</button>
+</div>
+
+<!-- ══════════════════════════ 3. MILITARY LEDGER DRAWER (DOSSIER / OOB / LOG) ══════════════════════════ -->
+<div class="drawer-backdrop" id="ledgerBackdrop" hidden></div>
+<aside class="ledger-drawer" id="ledgerDrawer" aria-label="海军司令部军情簿" aria-hidden="true">
+  <header class="drawer-head">
+    <div class="drawer-title-row">
+      <span class="drawer-kicker">ADMIRALTY LEDGER · 司令部军情簿</span>
+      <button type="button" class="drawer-close" id="btnCloseLedger" aria-label="关闭军情簿">收起 ✕</button>
+    </div>
+    <nav class="drawer-tabs" id="ledgerTabs" role="tablist" aria-label="军情簿分类">
+      <button type="button" class="dtab is-active" role="tab" id="dtabDossier" data-tab="dossier" aria-selected="true">舰船档案</button>
+      <button type="button" class="dtab" role="tab" id="dtabUnits" data-tab="units" aria-selected="false">战斗序列</button>
+      <button type="button" class="dtab" role="tab" id="dtabReinforce" data-tab="reinforce" aria-selected="false">增援撤离</button>
+      <button type="button" class="dtab" role="tab" id="dtabLog" data-tab="log" aria-selected="false">海军电文</button>
+    </nav>
+  </header>
+
+  <div class="drawer-body">
+    <!-- Tab 1: Dossier + 9-Turn Campaign Track -->
+    <section class="dpanel" id="panelDossier" role="tabpanel" aria-labelledby="dtabDossier">
+      <div class="ledger-block">
+        <div class="lb-head"><span>回合进程 · TURN TRACK</span><small>共 9 回合</small></div>
+        <div class="turn-track" id="turnTrack" aria-label="9 回合轨道">
+          <div class="tt-cell is-active" data-turn="1"><span class="tt-num">1</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="2"><span class="tt-num">2</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="3"><span class="tt-num">3</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="4"><span class="tt-num">4</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="5"><span class="tt-num">5</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="6"><span class="tt-num">6</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="7"><span class="tt-num">7</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="8"><span class="tt-num">8</span><span class="tt-dots"></span></div>
+          <div class="tt-cell" data-turn="9"><span class="tt-num">9</span><span class="tt-dots"></span></div>
         </div>
-        <button type="button" class="sheet-close" id="btnCloseSheet" aria-label="收起指挥面板">收起 ✕</button>
+        <p class="phase-brief" id="phaseDesc"></p>
       </div>
+
+      <div class="ledger-block">
+        <div class="lb-head"><span>选中舰船档案 · SQUADRON DOSSIER</span><small>逐阶实力表</small></div>
+        <div id="unitCard" class="unit-card is-empty"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Order of Battle Roster -->
+    <section class="dpanel" id="panelUnits" role="tabpanel" aria-labelledby="dtabUnits" hidden>
+      <div class="oob-hint">点击在场舰船即可选中并将视角定位至该舰</div>
+      <ul id="tabUnits" class="oob-list"></ul>
+    </section>
+
+    <!-- Tab 3: Reinforcements & Retreat -->
+    <section class="dpanel" id="panelReinforce" role="tabpanel" aria-labelledby="dtabReinforce" hidden>
+      <div id="tabReinforce"></div>
+    </section>
+
+    <!-- Tab 4: Naval Signal Telegraph Log -->
+    <section class="dpanel" id="panelLog" role="tabpanel" aria-labelledby="dtabLog" hidden>
+      <div id="combatLog" class="combat-log" aria-live="polite"></div>
+    </section>
+  </div>
+</aside>
+
+<!-- ══════════════════════════ MODAL 1 · IN-GAME TACTICAL MENU ══════════════════════════ -->
+<div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="modal modal-menu">
+    <header class="modal-head">
+      <div class="modal-kicker">TACTICAL PAUSE · 司令部菜单</div>
+      <h2 class="modal-title" id="menuTitle">战局控制</h2>
+      <button type="button" class="modal-x" data-close-modal aria-label="关闭菜单">×</button>
+    </header>
+    <div class="modal-body menu-btn-stack">
+      <button type="button" class="wbtn wbtn-primary" id="btnMenuResume" data-close-modal>
+        <span class="wbtn-ico">▶</span>
+        <span class="wbtn-copy"><strong>继续指挥</strong><small>返回当前北海海图</small></span>
+      </button>
+      <button type="button" class="wbtn wbtn-steel" id="btnMenuNewGame">
+        <span class="wbtn-ico">🧭</span>
+        <span class="wbtn-copy"><strong>新开 / 自定义战局</strong><small>切换阵营、AI 难度或可选规则</small></span>
+      </button>
+      <button type="button" class="wbtn wbtn-steel" id="btnMenuRulebook">
+        <span class="wbtn-ico">📖</span>
+        <span class="wbtn-copy"><strong>官方完整规则书</strong><small>全 10 章条款、射界与流程详图、关键词搜索</small></span>
+      </button>
+      <button type="button" class="wbtn wbtn-steel" id="btnMenuAid">
+        <span class="wbtn-ico">📋</span>
+        <span class="wbtn-copy"><strong>CRT 炮击裁定表 / 速查卡</strong><small>一页速查火力倍率、CRT、鱼雷与胜负</small></span>
+      </button>
+      <button type="button" class="wbtn wbtn-danger" id="btnMenuToTitle">
+        <span class="wbtn-ico">⚑</span>
+        <span class="wbtn-copy"><strong>保存并返回主菜单</strong><small>当前进度已自动存档，随时可继续</small></span>
+      </button>
+      <a class="wbtn wbtn-steel wbtn-link" href="../index.html" id="btnMenuToHub">
+        <span class="wbtn-ico">🏠</span>
+        <span class="wbtn-copy"><strong>返回奇思游乐场主页</strong><small>自动保存当前战局并回到作品藏馆</small></span>
+      </a>
     </div>
+  </div>
+</div>
 
-    <div class="side-scroll">
-    <!-- 1. Phase control -->
-    <section class="card phase-card" aria-label="回合与阶段控制">
-      <div class="card-head">
-        <h2 class="card-title">作战节拍</h2>
-        <span class="card-sub">TURN TRACK · 1–9</span>
-      </div>
-      <div class="turn-track" id="turnTrack" aria-label="回合轨道">
-        <div class="tt-cell is-current" data-turn="1" title="第 1 回合"><span class="tt-num">1</span><span class="tt-dots"><i class="tt-mist" title="雨雾标记入场 / 漂移"></i></span></div>
-        <div class="tt-cell" data-turn="2" title="第 2 回合"><span class="tt-num">2</span><span class="tt-dots"><i class="tt-mist" title="雨雾标记入场 / 漂移"></i><i class="tt-reinf" title="德军增援区（3–6 入场）"></i></span></div>
-        <div class="tt-cell" data-turn="3" title="第 3 回合"><span class="tt-num">3</span><span class="tt-dots"><i class="tt-mist" title="雨雾标记入场 / 漂移"></i><i class="tt-reinf" title="德军增援补入"></i><i class="tt-reinf-gb" title="英军增援（仅「大舰队急令」）"></i></span></div>
-        <div class="tt-cell" data-turn="4" title="第 4 回合"><span class="tt-num">4</span><span class="tt-dots"><i class="tt-mist" title="雨雾标记入场 / 漂移"></i><i class="tt-reinf-gb" title="英军增援区（4–6 入场）"></i></span></div>
-        <div class="tt-cell" data-turn="5" title="第 5 回合"><span class="tt-num">5</span><span class="tt-dots"><i class="tt-mist" title="雨雾漂移"></i><i class="tt-reinf-gb" title="英军增援补入"></i></span></div>
-        <div class="tt-cell" data-turn="6" title="第 6 回合"><span class="tt-num">6</span><span class="tt-dots"><i class="tt-mist" title="雨雾漂移"></i></span></div>
-        <div class="tt-cell" data-turn="7" title="第 7 回合"><span class="tt-num">7</span><span class="tt-dots"><i class="tt-retreat" title="德军撤退区划定"></i></span></div>
-        <div class="tt-cell" data-turn="8" title="第 8 回合"><span class="tt-num">8</span><span class="tt-dots"></span></div>
-        <div class="tt-cell" data-turn="9" title="第 9 回合 · 终局结算"><span class="tt-num">9</span><span class="tt-dots"><i class="tt-end" title="回合结束结算胜利点"></i></span></div>
-      </div>
-      <p class="phase-desc" id="phaseDesc">德军主动移动：点击己方舰队，使用下方指令栏前进、转向或发射鱼雷；完成后结束当前环节。</p>
-      <div class="phase-warning" id="phaseWarning" role="alert" hidden></div>
-      <div class="phase-actions">
-        <button type="button" class="btn btn-primary btn-end" id="btnEndPhase">结束当前环节 →</button>
-        <button type="button" class="btn btn-ghost btn-undo" id="btnUndo" title="撤销最近一步操作">↶ 撤销本步</button>
-      </div>
-    </section>
-
-    <!-- 2. Selected squadron inspector -->
-    <section class="card inspector-card" aria-label="选中舰队档案">
-      <div class="card-head">
-        <h2 class="card-title">舰队档案</h2>
-        <span class="card-sub">SQUADRON DOSSIER</span>
-      </div>
-      <div id="unitCard" class="unit-card is-empty">
-        <div class="uc-empty">
-          <svg class="uc-empty-icon" viewBox="0 0 48 48" aria-hidden="true">
-            <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
-            <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1" opacity=".4" stroke-dasharray="2 3"/>
-            <path d="M24 5 L28 20 L43 24 L28 28 L24 43 L20 28 L5 24 L20 20 Z" fill="currentColor" opacity=".9"/>
-            <path d="M24 12 L26.2 21.8 L36 24 L26.2 26.2 L24 36 L21.8 26.2 L12 24 L21.8 21.8 Z" fill="#0b1626"/>
-            <circle cx="24" cy="24" r="2.4" fill="currentColor"/>
-          </svg>
-          <div class="uc-empty-text">
-            <strong>未选中舰队</strong>
-            <span>点击海图上的舰船，或从下方「本方舰队」名册中选派，查看攻防、移动力与状态。</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Roster / reinforcements / telegraph log -->
-    <section class="card roster-card" aria-label="舰队名册与战报">
-      <div class="roster-tabs" id="rosterTabs" role="tablist" aria-label="名册与战报切换">
-        <button type="button" class="rtab is-active" role="tab" id="rtabUnits" aria-selected="true" aria-controls="tabUnits" data-tab="units">本方舰队</button>
-        <button type="button" class="rtab" role="tab" id="rtabReinforce" aria-selected="false" aria-controls="tabReinforce" data-tab="reinforce">增援储备</button>
-        <button type="button" class="rtab" role="tab" id="rtabLog" aria-selected="false" aria-controls="tabLog" data-tab="log">战报电文</button>
-      </div>
-      <ul id="tabUnits" class="tab-panel unit-list" role="tabpanel" aria-labelledby="rtabUnits"></ul>
-      <div id="tabReinforce" class="tab-panel" role="tabpanel" aria-labelledby="rtabReinforce" hidden></div>
-      <div id="tabLog" class="tab-panel tab-log" role="tabpanel" aria-labelledby="rtabLog" hidden>
-        <div id="combatLog" class="combat-log" aria-live="polite"></div>
-      </div>
-    </section>
-    </div>
-
-  </aside>
-</main>
-
-<!-- ══════════════════════════ MOBILE PERSISTENT COMMAND BAR (<1024px) ══════════════════════════ -->
-<nav class="mobile-bar" id="mobileBar" aria-label="移动端底部快捷指挥栏">
-  <button type="button" class="mbar-btn mbar-dossier" id="btnMobDossier" aria-expanded="false">
-    <span class="mbar-dot" id="mobWarnDot" hidden></span>
-    <span class="mbar-main" id="mobDossierLabel">⚓ 舰队档案</span>
-    <span class="mbar-sub" id="mobDossierSub">点选舰船查看</span>
-  </button>
-  <button type="button" class="mbar-btn mbar-roster" id="btnMobRoster" aria-expanded="false">
-    <span class="mbar-main">名册 · 战报</span>
-    <span class="mbar-sub" id="mobRosterSub">舰队 / 电文</span>
-  </button>
-  <button type="button" class="mbar-btn mbar-undo" id="btnMobUndo" title="撤销上一步" aria-label="撤销上一步" disabled>↶</button>
-  <button type="button" class="mbar-btn mbar-end" id="btnMobEndPhase">结束移动 →</button>
-</nav>
-
-<!-- ══════════════════════════ MODAL 1 · NEW GAME ══════════════════════════ -->
+<!-- ══════════════════════════ MODAL 2 · CAMPAIGN / NEW GAME SETUP ══════════════════════════ -->
 <div class="modal-backdrop" id="newGameModal" role="dialog" aria-modal="true" aria-labelledby="newGameTitle">
   <div class="modal modal-newgame">
     <header class="modal-head">
-      <div class="modal-kicker">ADMIRALTY ORDERS · 出航命令</div>
-      <h2 class="modal-title" id="newGameTitle">新开战局</h2>
-      <p class="modal-lead">1916 年 5 月 31 日，北海。舍尔的公海舰队与杰利科的大舰队，即将在雨雾与硝烟中相遇。</p>
-      <button type="button" class="modal-x" data-close-modal aria-label="关闭新开战局窗口">×</button>
+      <div class="modal-kicker">OPERATIONAL ORDERS · 出航命令书</div>
+      <h2 class="modal-title" id="newGameTitle">战役设定</h2>
+      <p class="modal-lead">选择指挥阵营、对手强度与历史可选规则，随后下达出航命令。</p>
+      <button type="button" class="modal-x" data-close-modal aria-label="关闭窗口">×</button>
     </header>
     <div class="modal-body">
 
@@ -310,240 +470,292 @@
         <div class="seg-control" id="modeSelect" role="radiogroup" aria-label="对弈模式">
           <label class="seg-option">
             <input type="radio" name="mode" value="ai" checked>
-            <span class="seg-card"><strong>人机对弈（AI）</strong><em>由 AI 指挥官执掌敌方舰队</em></span>
+            <span class="seg-card"><strong>单人战役（对抗 AI）</strong><em>与内置海战司令 AI 交锋</em></span>
           </label>
           <label class="seg-option">
             <input type="radio" name="mode" value="hotseat">
-            <span class="seg-card"><strong>双人同屏</strong><em>两位玩家轮流操作双方舰队</em></span>
+            <span class="seg-card"><strong>双人热座</strong><em>同屏轮流指挥德英双方舰队</em></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-section" id="factionSection">
+        <h3 class="form-title"><span class="fnum">02</span>指挥阵营</h3>
+        <div class="faction-grid" role="radiogroup" aria-label="指挥阵营">
+          <label class="faction-opt is-de">
+            <input type="radio" name="playerSide" value="DE" checked>
+            <span class="faction-card">
+              <span class="fc-badge">DE · 德意志帝国</span>
+              <strong>公海舰队</strong>
+              <small>先手进攻 · 精锐战巡 · 净胜 ≥+3 获胜</small>
+            </span>
+          </label>
+          <label class="faction-opt is-gb">
+            <input type="radio" name="playerSide" value="GB">
+            <span class="faction-card">
+              <span class="fc-badge">GB · 英国皇家海军</span>
+              <strong>大舰队</strong>
+              <small>舰队雄厚 · 后手反击 · 守住 ≤+2 获胜</small>
+            </span>
           </label>
         </div>
       </div>
 
       <div class="form-grid">
         <div class="form-section">
-          <h3 class="form-title"><span class="fnum">02</span>你的阵营</h3>
-          <span class="select-wrap">
-            <select id="playerSideSelect" class="select" aria-label="玩家执掌阵营">
-              <option value="DE" selected>执德军（公海舰队 · 钢金）</option>
-              <option value="GB">执英军（大舰队 · 绯红）</option>
-            </select>
-          </span>
+          <h3 class="form-title"><span class="fnum">03</span>AI 指挥官难度</h3>
+          <select id="aiDiffSelect" class="select" aria-label="AI 难度">
+            <option value="casual">副官 · 休闲（新手推荐）</option>
+            <option value="commander" selected>司令 · 进阶（标准兵棋对抗）</option>
+          </select>
         </div>
         <div class="form-section">
-          <h3 class="form-title"><span class="fnum">03</span>AI 难度</h3>
-          <span class="select-wrap">
-            <select id="aiDiffSelect" class="select" aria-label="AI 难度">
-              <option value="casual">副官 · 休闲</option>
-              <option value="commander" selected>司令 · 进阶</option>
-            </select>
-          </span>
-        </div>
-        <div class="form-section form-span2">
-          <h3 class="form-title"><span class="fnum">04</span>初始部署</h3>
-          <span class="select-wrap">
-            <select id="setupModeSelect" class="select" aria-label="初设方式">
-              <option value="recommended" selected>推荐历史初设（一键开战）</option>
-              <option value="custom">自定义初设（逐舰摆放）</option>
-            </select>
-          </span>
+          <h3 class="form-title"><span class="fnum">04</span>初始部署方式</h3>
+          <select id="setupModeSelect" class="select" aria-label="初始部署">
+            <option value="recommended" selected>推荐历史初设（一键开战）</option>
+            <option value="custom">自定义初设（按规则逐舰摆位）</option>
+          </select>
         </div>
       </div>
 
       <div class="form-section">
-        <h3 class="form-title"><span class="fnum">05</span>可选规则 <span class="form-hint">可任意勾选，全部关闭即为标准规则</span></h3>
+        <h3 class="form-title"><span class="fnum">05</span>官方可选规则 <span class="form-hint">全部关闭即为标准竞赛规则</span></h3>
         <div class="rule-grid">
           <label class="rule-option">
             <input type="checkbox" id="opt_lateFeast">
-            <span class="rule-text"><strong>迟到的盛宴</strong><em>巴伐利亚号与声望号登场，替换德意志号与无敌号，双方主力舰更耐打。</em></span>
+            <span class="rule-text"><strong>10.1 迟到的盛宴</strong><em>巴伐利亚号与声望号登场，替换德意志号与无敌号。</em></span>
           </label>
           <label class="rule-option">
             <input type="checkbox" id="opt_germanBoost">
-            <span class="rule-text"><strong>公海舰队炮术</strong><em>德军每回合一次主力舰主炮射击可令骰点 +1。</em></span>
+            <span class="rule-text"><strong>10.2 公海舰队炮术</strong><em>德军每回合一次主力舰主炮齐射可令骰点 +1。</em></span>
           </label>
           <label class="rule-option">
             <input type="checkbox" id="opt_britishBoost">
-            <span class="rule-text"><strong>大舰队急令</strong><em>英军增援提前至第 3 回合即可开始入场检定。</em></span>
+            <span class="rule-text"><strong>10.3 大舰队急令</strong><em>英军增援提前至第 3 回合即可开始入场检定。</em></span>
           </label>
           <label class="rule-option">
             <input type="checkbox" id="opt_northSeaNight">
-            <span class="rule-text"><strong>北海夜战</strong><em>第 7 回合起自动入夜：射程上限 2 格，雨雾修正升至 −2。</em></span>
+            <span class="rule-text"><strong>10.4 北海夜战</strong><em>第 7 回合起入夜：射程上限 2 格，雨雾修正 −2。</em></span>
           </label>
           <label class="rule-option rule-span2">
             <input type="checkbox" id="opt_dividedFire">
-            <span class="rule-text"><strong>分火射击</strong><em>每艘主力舰只能以其最近合法目标为射击对象，不可任意集火。</em></span>
+            <span class="rule-text"><strong>10.5 分火射击</strong><em>每艘主力舰须优先以其最近合法敌舰为目标，不可任意集火。</em></span>
           </label>
         </div>
       </div>
 
     </div>
     <footer class="modal-foot">
-      <button type="button" class="btn btn-ghost" data-close-modal>取消</button>
-      <button type="button" class="btn btn-primary btn-lg" id="btnStartGame">开战！</button>
+      <button type="button" class="cmd-btn cmd-ghost" data-close-modal>取消</button>
+      <button type="button" class="cmd-btn cmd-brass cmd-lg" id="btnStartGame">⚔ 下达出航命令</button>
     </footer>
   </div>
 </div>
 
-<!-- ══════════════════════════ MODAL 2 · PLAYER AID / CRT ══════════════════════════ -->
+<!-- ══════════════════════════ MODAL 3 · VELLUM PLAYER AID / CRT BINDER ══════════════════════════ -->
 <div class="modal-backdrop" id="aidModal" role="dialog" aria-modal="true" aria-labelledby="aidTitle">
   <div class="modal modal-aid">
     <header class="modal-head">
-      <div class="modal-kicker">ADMIRALTY REFERENCE CARD · 舰桥速查</div>
-      <h2 class="modal-title" id="aidTitle">辅助卡 · 炮击裁定表</h2>
-      <p class="modal-lead">火力、射界、雨雾与胜利条件一页速查 —— 行：修正后骰点，列：火力合计。</p>
-      <button type="button" class="modal-x" data-close-modal aria-label="关闭辅助卡">×</button>
+      <div class="modal-kicker">ADMIRALTY REFERENCE CARD · 舰桥兵棋速查卡</div>
+      <h2 class="modal-title" id="aidTitle">炮击裁定表与规则手册</h2>
+      <div class="aid-subtabs" id="aidSubtabs" role="tablist">
+        <button type="button" class="atab is-active" data-aid-tab="crt">炮击裁定表 (CRT)</button>
+        <button type="button" class="atab" data-aid-tab="maneuver">移动 · 鱼雷 · 雨雾</button>
+        <button type="button" class="atab" data-aid-tab="flow">回合流程 · 胜负</button>
+      </div>
+      <button type="button" class="modal-x" data-close-modal aria-label="关闭速查卡">×</button>
     </header>
-    <div class="modal-body">
-      <div class="aid-grid">
+    <div class="modal-body aid-body">
 
-        <!-- LEFT COLUMN -->
-        <div class="aid-col">
-          <div class="aid-panel parchment">
-            <h3 class="aid-h">炮击裁定表 <span class="aid-h-sub">CRT · 7 × 6</span></h3>
-            <div class="table-scroll">
-              <table class="crt-table" aria-label="炮击裁定表：行为修正后骰点，列为火力合计">
-                <thead>
-                  <tr>
-                    <th class="crt-corner"><span>修正骰 ↓</span><small>火力 →</small></th>
-                    <th>1–3</th>
-                    <th>4–6</th>
-                    <th>7–9</th>
-                    <th>10–11</th>
-                    <th>12–13</th>
-                    <th class="crt-top">≥14</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><th>0</th><td class="crt-zero">0</td><td class="crt-zero">0</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
-                  <tr><th>1</th><td class="crt-zero">0</td><td>1</td><td>1</td><td>1</td><td>1</td><td class="crt-red">2</td></tr>
-                  <tr><th>2</th><td>1</td><td>1</td><td>1</td><td>1</td><td class="crt-red">2</td><td class="crt-red">3</td></tr>
-                  <tr><th>3</th><td>1</td><td>1</td><td>2</td><td class="crt-red">2</td><td class="crt-red">3</td><td class="crt-red">3</td></tr>
-                  <tr><th>4</th><td>2</td><td>2</td><td class="crt-red">2</td><td class="crt-red">3</td><td class="crt-red">4</td><td class="crt-red">4</td></tr>
-                  <tr><th>5</th><td>2</td><td class="crt-red">2</td><td class="crt-red">3</td><td class="crt-red">4</td><td class="crt-red">4</td><td class="crt-red">4</td></tr>
-                  <tr><th>6</th><td class="crt-red">3</td><td class="crt-red">3</td><td class="crt-red">4</td><td class="crt-red">4</td><td class="crt-red">4</td><td class="crt-red">4</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="aid-note">
-              格内数字为<b>命中值</b>：<b>命中值 ≥ 目标防御</b>（目标失去队形时防御 −1）→ 目标损失 1 点强度。
-              <span class="crt-red-chip">红格</span> 为压制格：主力舰 / 巡洋舰被「压制」，驱逐舰「失去队形」；反应炮击只结算红格效果，不造成强度损失。
-            </p>
-            <p class="aid-note aid-example"><b>例：</b>两艘战列舰（攻 5 + 5）在 2 格内齐射 → 火力 20（「≥14」列）；骰出 4 点 → 命中值 4（红格），可击穿防御 4 的目标并附带压制。</p>
+      <!-- Section A: Authentic Printed Parchment CRT -->
+      <div class="aid-pane" data-aid-pane="crt">
+        <div class="vellum-sheet">
+          <div class="vellum-head">
+            <h3>炮击裁定表 · COMBAT RESULTS TABLE (7×6)</h3>
+            <span>行：修正骰点 · 列：火力合计</span>
           </div>
-
-          <div class="aid-panel">
-            <h3 class="aid-h">攻击力与距离修正 <span class="aid-h-sub">FIREPOWER MODIFIERS</span></h3>
-            <table class="aid-table">
+          <div class="table-scroll">
+            <table class="crt-table" id="crtTable" aria-label="炮击裁定表">
+              <thead>
+                <tr>
+                  <th class="crt-corner"><span>修正骰↓</span><small>火力→</small></th>
+                  <th data-crt-col="0">1–3</th>
+                  <th data-crt-col="1">4–6</th>
+                  <th data-crt-col="2">7–9</th>
+                  <th data-crt-col="3">10–11</th>
+                  <th data-crt-col="4">12–13</th>
+                  <th data-crt-col="5" class="crt-top">≥14</th>
+                </tr>
+              </thead>
               <tbody>
-                <tr><th>距离 0–2 格（含同格）</th><td>火力 <span class="val">×2</span></td></tr>
-                <tr><th>距离 3 格及以上</th><td>火力 <span class="val">×1</span></td></tr>
-                <tr><th>舰首 / 舰尾射界（非同格）</th><td>火力 <span class="val">÷2</span>（向下取整）</td></tr>
-                <tr><th>巡洋舰攻击主力舰</th><td>火力 <span class="val">÷2</span>（向下取整）</td></tr>
-                <tr><th>被压制 / 失去队形</th><td>攻击 <span class="val">−1</span> / 项；失去队形另使防御 <span class="val">−1</span>、移动 <span class="val">−1</span></td></tr>
-                <tr><th>雨雾</th><td>攻击舰全部在雨雾中，或目标在雨雾中：骰点 <span class="val">−1</span>（夜战 <span class="val">−2</span>，只计一次）</td></tr>
-                <tr><th>射程上限</th><td>主力舰 <span class="val">4</span> · 巡洋舰 <span class="val">3</span> · 驱逐舰 <span class="val">0</span>（仅同格）；夜间一律 ≤ <span class="val">2</span></td></tr>
-                <tr><th>同格敌舰</th><td>必须优先射击，按舷侧（宽射界）计算</td></tr>
-                <tr><th>单阶段限瞄一次</th><td>主炮击与反应炮击阶段，每艘敌舰最多只能被选为目标一次（未命中亦同）；想多舰集火须一次性选齐再开火；鱼雷不受此限</td></tr>
-                <tr><th>公海舰队炮术（可选）</th><td>每回合一次，含德军主力舰的主炮射击骰点 <span class="val">+1</span></td></tr>
+                <tr><th>0</th><td data-crt-col="0" class="crt-zero">0</td><td data-crt-col="1" class="crt-zero">0</td><td data-crt-col="2">1</td><td data-crt-col="3">1</td><td data-crt-col="4">1</td><td data-crt-col="5">1</td></tr>
+                <tr><th>1</th><td data-crt-col="0" class="crt-zero">0</td><td data-crt-col="1">1</td><td data-crt-col="2">1</td><td data-crt-col="3">1</td><td data-crt-col="4">1</td><td data-crt-col="5" class="crt-red">2</td></tr>
+                <tr><th>2</th><td data-crt-col="0">1</td><td data-crt-col="1">1</td><td data-crt-col="2">1</td><td data-crt-col="3">1</td><td data-crt-col="4" class="crt-red">2</td><td data-crt-col="5" class="crt-red">3</td></tr>
+                <tr><th>3</th><td data-crt-col="0">1</td><td data-crt-col="1">1</td><td data-crt-col="2">2</td><td data-crt-col="3" class="crt-red">2</td><td data-crt-col="4" class="crt-red">3</td><td data-crt-col="5" class="crt-red">3</td></tr>
+                <tr><th>4</th><td data-crt-col="0">2</td><td data-crt-col="1">2</td><td data-crt-col="2" class="crt-red">2</td><td data-crt-col="3" class="crt-red">3</td><td data-crt-col="4" class="crt-red">4</td><td data-crt-col="5" class="crt-red">4</td></tr>
+                <tr><th>5</th><td data-crt-col="0">2</td><td data-crt-col="1" class="crt-red">2</td><td data-crt-col="2" class="crt-red">3</td><td data-crt-col="3" class="crt-red">4</td><td data-crt-col="4" class="crt-red">4</td><td data-crt-col="5" class="crt-red">4</td></tr>
+                <tr><th>6</th><td data-crt-col="0" class="crt-red">3</td><td data-crt-col="1" class="crt-red">3</td><td data-crt-col="2" class="crt-red">4</td><td data-crt-col="3" class="crt-red">4</td><td data-crt-col="4" class="crt-red">4</td><td data-crt-col="5" class="crt-red">4</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="vellum-note">
+            <b>判损：</b>命中值 ≥ 目标防御（失序防御 −1）→ 损失 1 点实力。<br>
+            <span class="crt-red-chip">红格压制</span>：主力/巡洋舰「压制」，驱逐舰「失去队形」；反应炮击只结算红格，不损实力。
+          </p>
+        </div>
+
+        <div class="aid-card">
+          <h3 class="aid-h">火力与修正一览 · FIREPOWER MODIFIERS</h3>
+          <table class="aid-table">
+            <tbody>
+              <tr><th>距离 0–2 格（含同格）</th><td>火力 <b class="val">×2</b></td></tr>
+              <tr><th>距离 3 格及以上</th><td>火力 <b class="val">×1</b></td></tr>
+              <tr><th>舰首 / 舰尾射界（非同格）</th><td>火力 <b class="val">÷2</b>（向下取整）</td></tr>
+              <tr><th>巡洋舰射击主力舰</th><td>火力 <b class="val">÷2</b>（向下取整）</td></tr>
+              <tr><th>压制 / 失序状态</th><td>各使攻 <b class="val">−1</b>；失序另使防 <b class="val">−1</b>、移 <b class="val">−1</b></td></tr>
+              <tr><th>雨雾修正</th><td>攻击舰全在雾内或目标在雾内：骰点 <b class="val">−1</b>（夜战 <b class="val">−2</b>）</td></tr>
+              <tr><th>射程上限</th><td>主力 <b class="val">4</b> · 巡洋 <b class="val">3</b> · 驱逐 <b class="val">0</b>；夜间一律 ≤ <b class="val">2</b></td></tr>
+              <tr><th>同格接舷 / 限瞄一次</th><td>同格敌舰须优先按舷侧射击；同阶段每艘敌舰仅限被选为炮击目标一次（鱼雷除外）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section B: Maneuver, Torpedo & Mist -->
+      <div class="aid-pane" data-aid-pane="maneuver" hidden>
+        <div class="aid-duo">
+          <div class="vellum-sheet">
+            <div class="vellum-head"><h3>鱼雷判定 (1D6 / 每舰)</h3></div>
+            <table class="mini-table">
+              <thead><tr><th>目标状态</th><th>1–3</th><th>4–5</th><th>6</th></tr></thead>
+              <tbody>
+                <tr><th>正常</th><td>—</td><td>失去队形</td><td>失去队形</td></tr>
+                <tr><th>已失序</th><td>—</td><td>—</td><td>实力 −1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="vellum-sheet">
+            <div class="vellum-head"><h3>雨雾漂移 (1D6 → 格数)</h3></div>
+            <table class="mini-table">
+              <thead><tr><th>骰点</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
+              <tbody>
+                <tr><th>格数</th><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN -->
-        <div class="aid-col">
-          <div class="aid-panel">
-            <h3 class="aid-h">鱼雷与雨雾 <span class="aid-h-sub">TORPEDO &amp; MIST</span></h3>
-            <div class="aid-duo">
-              <table class="mini-table" aria-label="鱼雷判定表">
-                <caption>鱼雷判定（1D6 / 每舰）</caption>
-                <thead><tr><th>目标</th><th>1–3</th><th>4–5</th><th>6</th></tr></thead>
-                <tbody>
-                  <tr><th>状态正常</th><td>—</td><td>失去队形</td><td>失去队形</td></tr>
-                  <tr><th>已失去队形</th><td>—</td><td>—</td><td>强度 −1</td></tr>
-                </tbody>
-              </table>
-              <table class="mini-table" aria-label="雨雾漂移表">
-                <caption>雨雾漂移（1D6 → 格数）</caption>
-                <thead><tr><th>骰点</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
-                <tbody>
-                  <tr><th>格数</th><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="aid-note"><b>雨雾区</b> = 距任一雨雾标记 ≤ 1 格的六角格。攻击方或目标身处雨雾区时最大射程降为 1 格；否则相距 ≥ 2 格时，连线不得穿过任何雨雾格。雨雾每回合沿风向漂移，出界则顺延至下回合重新入场（交点 6,6 同样顺延）。</p>
-            <p class="aid-note"><b>鱼雷：</b>非失序驱逐舰消耗 1 MP，射向朝向格内的敌舰（不可射入敌方增援区）；目标格内所有舰先按掷骰结果转向，再逐舰判定。</p>
-          </div>
+        <div class="aid-card">
+          <h3 class="aid-h">航行、转向与动量规则 · MANEUVER</h3>
+          <ul class="aid-list">
+            <li><b>移动力：</b>主动移动 = 主移，反应移动 = 反移；失去队形时各减 1（最低 0）。</li>
+            <li><b>前进 1 格：</b>耗 1 移；驶入雨雾区 1.5 移；离开敌舰所在格固定 2 移。</li>
+            <li><b>免费转向：</b>每前进 1 格后，可点击船侧绿标免费左 / 右转 60° 一次。</li>
+            <li><b>同格原地转向：</b>主力/巡洋耗 1 移，驱逐舰免费（0 移）；每移动阶段每舰限一次。</li>
+            <li><b>接舷格：</b>驶入敌舰所在格后剩余移动力清零，本步仍可免费转 60°。</li>
+            <li><b>动量惩罚：</b>主动移动结束时，非增援区舰船若剩 &gt; 1 移，自损 1 点实力。</li>
+            <li><b>堆叠限制：</b>非增援区每格限停 1 艘友舰，结束移动时超员舰船被移除。</li>
+            <li><b>鱼雷与海雾：</b>非失序驱逐舰耗 1 移向朝向格敌舰雷击（目标先掷骰转向再判损）；身处雨雾区射程降为 1 格，连线不得穿过雨雾格。</li>
+          </ul>
+        </div>
+      </div>
 
-          <div class="aid-panel">
-            <h3 class="aid-h">同格转向与移动要点 <span class="aid-h-sub">MANEUVER</span></h3>
-            <ul class="aid-list">
-              <li><b>移动力：</b>主动移动 = 主移值，反应移动 = 反移值；失去队形时各 <b>−1</b>（最低 0）。</li>
-              <li><b>前进 1 格：</b>1 MP；驶入雨雾区 1.5 MP；离开敌舰所在格向前固定 2 MP。</li>
-              <li><b>免费转向：</b>每前进 1 格后，可免费左 / 右转 60° 一次（每步一次）。</li>
-              <li><b>同格转向：</b>主力舰 / 巡洋舰 1 MP，驱逐舰 0 MP；每舰每移动阶段限一次，可转至任意其他朝向。</li>
-              <li><b>接舷：</b>驶入敌舰所在格后剩余 MP 清零，本步仍可免费转 60°。</li>
-              <li><b>动力风险：</b>主动移动结束时仍有 &gt; 1 MP 未用完，该舰自损 1 点强度。</li>
-              <li><b>堆叠：</b>非增援区每格仅容 1 艘友舰，结束移动时超员舰船移除。</li>
-              <li><b>增援区 / 撤退区：</b>不可被敌方进入；区内舰船不参与堆叠、不可开火或成为目标；德军驶入己方撤退区即安全撤离。</li>
-            </ul>
-          </div>
-
-          <div class="aid-panel">
-            <h3 class="aid-h">回合流程与胜利条件 <span class="aid-h-sub">TURN FLOW &amp; VICTORY</span></h3>
-            <ol class="flow-steps">
-              <li><b>准备</b>先手判定（第 1 回合德军先手，此后掷骰、平局德军）→ 雨雾入场 / 风向 / 漂移 → 昼夜 → 划定增援区或撤退区。</li>
-              <li><b>先手行动</b>主动移动 → 后手反应移动 → 后手反应炮击（仅主力舰 1 对 1，只结算红格）→ 先手主炮击（主力 / 巡洋，可集火）→ 清理（清除压制、失去队形恢复检定）。</li>
-              <li><b>后手行动</b>按同一顺序执行后手回合。</li>
-              <li><b>回合结束</b>增援抵达检定：德 第 2 回合 3–6、第 3 回合必到；英 第 4 回合 4–6、第 5 回合必到（大舰队急令：第 3 回合起 4–6）。</li>
-            </ol>
-            <div class="victory-box">
-              <div class="victory-line"><span>终局</span>第 9 回合结束，或德军主力舰全部被击沉 / 撤离。</div>
-              <div class="victory-line"><span>德分</span>2 × ⌊ 英军主力舰损失强度 ÷ 2 ⌋</div>
-              <div class="victory-line"><span>英分</span>德军主力舰损失强度</div>
-              <div class="victory-line"><span>加分</span>非主力舰损失强度更高的一方 +1（持平不加）</div>
-              <div class="victory-line victory-final"><span>胜负</span>德分 − 英分 ≥ 3 → <b class="v-de">德军胜利</b>；≤ 2 → <b class="v-gb">英军胜利</b></div>
-            </div>
-          </div>
+      <!-- Section C: Turn Flow & Victory -->
+      <div class="aid-pane" data-aid-pane="flow" hidden>
+        <div class="aid-card">
+          <h3 class="aid-h">每回合作战流程 · SEQUENCE OF PLAY</h3>
+          <ol class="flow-steps">
+            <li><b>准备阶段：</b>决定先手（T1 德先手，后续掷骰平局德胜）→ 雨雾入场/风向/漂移 → 昼夜 → 划定增援或撤离区。</li>
+            <li><b>先手半回合：</b>先手主动移动 → 后手反应移动 → 后手反应炮击（主力 1v1，仅红格）→ 先手主炮击（可集火）→ 清理恢复。</li>
+            <li><b>后手半回合：</b>互换攻守按同一流程执行。</li>
+            <li><b>增援抵达：</b>德 T2(3–6)/T3 必到；英 T4(4–6)/T5 必到（大舰队急令提前至 T3）。</li>
+          </ol>
         </div>
 
+        <div class="vellum-sheet">
+          <div class="vellum-head"><h3>胜负与胜利点数结算 · VICTORY</h3></div>
+          <div class="victory-box">
+            <div class="v-row"><span>终局条件</span><b>第 9 回合结束，或德军主力舰全部击沉 / 撤离</b></div>
+            <div class="v-row"><span>德军得分</span><b>2 × ⌊ 英军主力舰损失实力 ÷ 2 ⌋</b></div>
+            <div class="v-row"><span>英军得分</span><b>德军主力舰损失实力</b></div>
+            <div class="v-row"><span>辅助加分</span><b>令敌方损失非主力舰实力更高的一方 +1</b></div>
+            <div class="v-row is-final"><span>胜负判定</span><b>德分 − 英分 ≥ +3 → 德军胜 · 否则英军胜</b></div>
+          </div>
+        </div>
       </div>
+
     </div>
     <footer class="modal-foot">
-      <button type="button" class="btn btn-primary" data-close-modal>返回海图</button>
+      <button type="button" class="cmd-btn cmd-steel" id="btnAidToRulebook">📖 打开完整规则书</button>
+      <button type="button" class="cmd-btn cmd-brass" data-close-modal>返回战局</button>
     </footer>
   </div>
 </div>
 
-<!-- ══════════════════════════ MODAL 3 · GAME OVER ══════════════════════════ -->
+<!-- ══════════════════════════ MODAL 3B · OFFICIAL PRINTED RULEBOOK READER ══════════════════════════ -->
+<div class="modal-backdrop" id="rulebookModal" role="dialog" aria-modal="true" aria-labelledby="rbTitle">
+  <div class="modal modal-rulebook">
+    <header class="modal-head rb-head">
+      <div class="rb-head-top">
+        <div>
+          <div class="modal-kicker">OFFICIAL RULEBOOK · MINI WAR.007</div>
+          <h2 class="modal-title" id="rbTitle">《困兽犹斗》完整规则书</h2>
+        </div>
+        <div class="rb-search-wrap">
+          <input type="search" id="rbSearch" class="rb-search" placeholder="🔍 搜索规则（如：鱼雷、动量、雨雾、增援）" aria-label="搜索规则书">
+          <button type="button" id="rbSearchClear" class="rb-search-clear" hidden aria-label="清除搜索">✕</button>
+        </div>
+      </div>
+      <button type="button" class="modal-x" data-close-modal aria-label="关闭规则书">×</button>
+    </header>
+
+    <div class="rb-shell">
+      <nav class="rb-toc" id="rbToc" aria-label="规则书章节目录"></nav>
+      <div class="rb-reader" id="rbReader">
+        <article class="rb-page" id="rbPage"></article>
+      </div>
+    </div>
+
+    <footer class="modal-foot rb-foot">
+      <div class="rb-pager">
+        <button type="button" class="cmd-btn cmd-ghost rb-pbtn" id="rbPrev">◀ 上一章</button>
+        <span class="rb-page-ind" id="rbPageInd">1 / 11</span>
+        <button type="button" class="cmd-btn cmd-ghost rb-pbtn" id="rbNext">下一章 ▶</button>
+      </div>
+      <div class="rb-foot-right">
+        <button type="button" class="cmd-btn cmd-steel rb-pbtn" id="btnRbToAid">📋 CRT速查</button>
+        <button type="button" class="cmd-btn cmd-brass rb-pbtn" data-close-modal>关闭</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- ══════════════════════════ MODAL 4 · AFTER ACTION REPORT (GAME OVER) ══════════════════════════ -->
 <div class="modal-backdrop" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="goTitle">
   <div class="modal modal-gameover">
     <header class="modal-head go-head">
-      <div class="go-medallion" aria-hidden="true">
-        <svg viewBox="0 0 64 64">
-          <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7"/>
-          <circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width="1" opacity=".45" stroke-dasharray="2 3"/>
-          <path d="M32 9 L37 25 L54 27 L41 37 L45 53 L32 43 L19 53 L23 37 L10 27 L27 25 Z" fill="currentColor" opacity=".9"/>
-          <circle cx="32" cy="32" r="5" fill="#0b1626"/>
-        </svg>
-      </div>
-      <div class="modal-kicker">AFTER ACTION REPORT · 战后评估</div>
+      <div class="go-medal" id="goMedal" aria-hidden="true">★</div>
+      <div class="modal-kicker">AFTER ACTION DISPATCH · 战后海军部公报</div>
       <h2 class="modal-title" id="goTitle">战斗结束</h2>
-      <p class="modal-lead" id="goSubtitle">日德兰海战的硝烟散去，北海重归寂静。</p>
+      <p class="modal-lead" id="goSubtitle">日德兰海战的硝烟逐渐散去。</p>
     </header>
     <div class="modal-body">
-      <div id="goScoreTable" class="go-score"></div>
+      <div class="vellum-sheet">
+        <div id="goScoreTable" class="go-score"></div>
+      </div>
     </div>
     <footer class="modal-foot go-foot">
-      <button type="button" class="btn btn-ghost" id="btnInspectBoard">查看终局海图</button>
-      <button type="button" class="btn btn-primary btn-lg" id="btnPlayAgain">再来一局</button>
+      <button type="button" class="cmd-btn cmd-ghost" id="btnInspectBoard">复盘海图</button>
+      <button type="button" class="cmd-btn cmd-steel" id="btnGoTitle">主菜单</button>
+      <button type="button" class="cmd-btn cmd-brass" id="btnPlayAgain">⚔ 再战一局</button>
     </footer>
   </div>
 </div>
 
-<!-- ══════════════════════════ SCRIPTS ══════════════════════════ -->
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
+<script src="rulebook.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

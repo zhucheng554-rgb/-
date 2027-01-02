@@ -336,21 +336,29 @@
   /* Tactical LOS & Combat Value Helpers                                 */
   /* ------------------------------------------------------------------ */
 
-  JutlandAI.prototype._isLosBlocked = function (a, b, mistSet, mistHexes) {
+  JutlandAI.prototype._isLosBlocked = function (a, b, mistSet, mistHexes, losCache) {
     if (!mistHexes || !mistHexes.length) return false;
+    var ck = null;
+    if (losCache) {
+      var k1 = a.col + ',' + a.row, k2 = b.col + ',' + b.row;
+      ck = k1 < k2 ? (k1 + '|' + k2) : (k2 + '|' + k1);
+      if (Object.prototype.hasOwnProperty.call(losCache, ck)) return losCache[ck];
+    }
     var pa = D.hexToPixel(a.col, a.row, 1);
     var pb = D.hexToPixel(b.col, b.row, 1);
+    var blocked = false;
     for (var i = 0; i < mistHexes.length; i++) {
       var h = mistHexes[i];
-      if (D.segmentIntersectsHex(pa, pb, h.col, h.row, 1)) return true;
+      if (D.segmentIntersectsHex(pa, pb, h.col, h.row, 1)) { blocked = true; break; }
     }
-    return false;
+    if (losCache && ck) losCache[ck] = blocked;
+    return blocked;
   };
 
   /**
    * Fast expected firepower & CRT hit/red probability from virtual position `a` to `b`.
    */
-  JutlandAI.prototype._estimateShot = function (a, aStats, b, bStats, isNight, mistSet, mistHexes) {
+  JutlandAI.prototype._estimateShot = function (a, aStats, b, bStats, isNight, mistSet, mistHexes, losCache) {
     if (!aStats || aStats.effAtk <= 0 || a.type === 'destroyer') {
       return { ok: false, fp: 0, hitChance: 0, redChance: 0 };
     }
@@ -360,7 +368,7 @@
     var aMist = mistSet.has(a.col + ',' + a.row);
     var bMist = mistSet.has(b.col + ',' + b.row);
     if ((aMist || bMist) && d > 1) return { ok: false, fp: 0, hitChance: 0, redChance: 0 };
-    if (d >= 2 && this._isLosBlocked(a, b, mistSet, mistHexes)) {
+    if (d >= 2 && this._isLosBlocked(a, b, mistSet, mistHexes, losCache)) {
       return { ok: false, fp: 0, hitChance: 0, redChance: 0 };
     }
 
@@ -867,7 +875,9 @@
       enemies: enemies, enemyCaps: enemyCaps, enemyCruisers: enemyCruisers, enemyDDs: enemyDDs,
       friendlyCaps: friendlyCaps, friendlyUnits: friendlyUnits,
       startKey: startKey, startedInRZ: !!unit.inReinforceZone,
-      reinforceExempt: reinforceExempt
+      reinforceExempt: reinforceExempt,
+      losCache: {},
+      posEvalCache: {}
     };
 
     var startSim = {
@@ -1009,18 +1019,27 @@
   };
 
   JutlandAI.prototype._evalMoveState = function (sim, ctx) {
-    var s = 0;
-
     if (sim.retreated) {
       return ctx.retreatActive ? ctx.retreatBonus : -160;
     }
 
-    var curKey = sim.col + ',' + sim.row;
-
-    // 1. Hard rule safety: momentum damage (>1 MP left in MAIN_MOVE) & friendly stacking
+    var dynamicScore = sim.torpBonus;
+    // 1. Hard rule safety: momentum damage (>1 MP left in MAIN_MOVE)
     if (ctx.isMain && sim.mp2 > 2 && !(sim.inRZ && ctx.reinforceExempt)) {
-      s -= (ctx.type === 'capital' ? 900 : 650);
+      dynamicScore -= (ctx.type === 'capital' ? 900 : 650);
     }
+
+    // Memoize the static board-pose score by (col, row, facing, inRZ) — cuts 600+ evals to ~70!
+    var poseKey = sim.col + ',' + sim.row + ',' + sim.facing + ',' + (sim.inRZ ? 1 : 0);
+    if (ctx.posEvalCache && Object.prototype.hasOwnProperty.call(ctx.posEvalCache, poseKey)) {
+      return dynamicScore + ctx.posEvalCache[poseKey];
+    }
+
+    var s = 0;
+    var curKey = sim.col + ',' + sim.row;
+    var losCache = ctx.losCache;
+
+    // Friendly stacking penalty
     var otherFriends = (ctx.friendlyOcc[curKey] || 0) - (curKey === ctx.startKey ? 1 : 0);
     if (otherFriends > 0 && !sim.inRZ) {
       s -= 1100;
@@ -1029,9 +1048,6 @@
     // 2. Always get reinforcements out of the reinforce zone cleanly!
     if (ctx.startedInRZ && !sim.inRZ) s += 320;
     if (sim.inRZ) s -= 90;
-
-    // 3. Torpedo bonuses accumulated along the path
-    s += sim.torpBonus;
 
     var pos = { col: sim.col, row: sim.row, facing: sim.facing, type: ctx.type };
     var inMist = ctx.mistSet.has(curKey);
@@ -1056,11 +1072,17 @@
         s -= dRet * (ctx.type === 'capital' ? 24 : 12);
         s += facingAlignment(pos, sim.facing, ctx.retreatHexes[0]) * 10;
       }
-      if (ctx.type === 'capital' && ctx.str === 1) return s; // pure survival retreat!
+      if (ctx.type === 'capital' && ctx.str === 1) {
+        if (ctx.posEvalCache) ctx.posEvalCache[poseKey] = s;
+        return dynamicScore + s;
+      }
     }
 
     var enemies = ctx.enemies;
-    if (!enemies.length) return s;
+    if (!enemies.length) {
+      if (ctx.posEvalCache) ctx.posEvalCache[poseKey] = s;
+      return dynamicScore + s;
+    }
 
     // Compute closest enemy & closest enemy capital for smooth global distance gradients!
     var nearestCap = null, nearestCapDist = Infinity;
@@ -1085,7 +1107,7 @@
       // Evaluate actual firing opportunities (respecting mist LOS, night, bow/stern, CRT!)
       for (var i = 0; i < enemies.length; i++) {
         var en = enemies[i];
-        var shot = this._estimateShot(pos, ctx.myStats, en, en.stats, ctx.isNight, ctx.mistSet, ctx.mistHexes);
+        var shot = this._estimateShot(pos, ctx.myStats, en, en.stats, ctx.isNight, ctx.mistSet, ctx.mistHexes, losCache);
         if (shot.ok) {
           var targetW = en.type === 'capital' ? (en.str === 1 ? 130 : 95) : (en.type === 'destroyer' ? 42 : 34);
           var val = ctx.isMain
@@ -1103,17 +1125,15 @@
         // Evaluate incoming enemy fire danger
         var d = D.hexDist(pos, en);
         if (en.type === 'capital') {
-          var eShot = this._estimateShot(en, en.stats, pos, ctx.myStats, ctx.isNight, ctx.mistSet, ctx.mistHexes);
+          var eShot = this._estimateShot(en, en.stats, pos, ctx.myStats, ctx.isNight, ctx.mistSet, ctx.mistHexes, losCache);
           if (eShot.ok) {
             var selfFragility = ctx.str === 1 ? 1.8 : (ctx.str === 2 ? 1.25 : 0.78);
             totalDanger += eShot.hitChance * 58 * selfFragility;
             if (!ctx.isMain && eShot.dist <= 2 && eShot.arc === 'broadside') {
-              // In REACT_MOVE, enemy MAIN_FIRE comes right after! Dodging enemy's 2-hex broadside is huge!
               totalDanger += 18 * selfFragility;
             }
           }
         } else if (en.type === 'destroyer' && !en.disrupted) {
-          // Avoid sitting directly in front of an enemy destroyer's torpedo bow!
           if (d === 1) {
             var ddArc = safeArc(en, pos);
             totalDanger += (ddArc === 'bow') ? 45 : 14;
@@ -1125,25 +1145,21 @@
 
       s += bestOffense + totalOffense - totalDanger;
 
-      // Smooth global pull toward the fight when no capital is in prime close-range broadside!
       var anchor = nearestCap || nearestEnemy;
       if (anchor) {
         var ad = D.hexDist(pos, anchor);
         var idealDist = ctx.isNight ? 1.5 : (damaged ? 3 : 2);
         if (ad > idealDist) {
-          s -= (ad - idealDist) * 18; // STRONG continuous gradient from any distance (fixes wandering Barham & reinforcements!)
-          // Encourage bow pointing generally toward the fight when far away (> 3 hexes)
+          s -= (ad - idealDist) * 18;
           if (ad >= 4) {
             s += facingAlignment(pos, sim.facing, anchor) * 11;
           } else {
-            // At dist 3, prefer angling broadside-ready (~60 deg) rather than nose-in!
             var al = Math.abs(facingAlignment(pos, sim.facing, anchor));
             s += (1 - al) * 8;
           }
         }
       }
 
-      // Line-of-battle cohesion: staying within 2-4 hexes of friendly capitals enables lethal combined main fire!
       if (ctx.friendlyCaps.length) {
         var dAllyCap = Infinity;
         for (var fc = 0; fc < ctx.friendlyCaps.length; fc++) {
@@ -1154,7 +1170,6 @@
         else if (dAllyCap > 4) s -= Math.min(18, (dAllyCap - 4) * 4);
       }
 
-      // Mild penalty for ramming into an enemy hex (zeroes MP & costs 2 MP to escape) unless already desperate
       if (sameHexEnemy && !ctx.isNight) s -= 14;
 
     } else if (ctx.type === 'cruiser') {
@@ -1162,15 +1177,14 @@
       for (var j = 0; j < enemies.length; j++) {
         var en2 = enemies[j];
         var d2 = D.hexDist(pos, en2);
-        var cShot = this._estimateShot(pos, ctx.myStats, en2, en2.stats, ctx.isNight, ctx.mistSet, ctx.mistHexes);
+        var cShot = this._estimateShot(pos, ctx.myStats, en2, en2.stats, ctx.isNight, ctx.mistSet, ctx.mistHexes, losCache);
         if (cShot.ok && ctx.isMain) {
           var cw = en2.type === 'destroyer' ? 52 : (en2.type === 'cruiser' ? 44 : 28);
           var cv = cShot.hitChance * cw + cShot.fp * 4;
           if (cv > bestCruShot) bestCruShot = cv;
         }
-        // Avoid point-blank broadside of healthy enemy capitals
         if (en2.type === 'capital' && d2 <= 2) {
-          var capThreat = this._estimateShot(en2, en2.stats, pos, ctx.myStats, ctx.isNight, ctx.mistSet, ctx.mistHexes);
+          var capThreat = this._estimateShot(en2, en2.stats, pos, ctx.myStats, ctx.isNight, ctx.mistSet, ctx.mistHexes, losCache);
           if (capThreat.ok) s -= capThreat.hitChance * 36;
         }
         if (en2.type === 'destroyer' && !en2.disrupted && d2 === 1 && safeArc(en2, pos) === 'bow') {
@@ -1179,7 +1193,6 @@
       }
       s += bestCruShot;
 
-      // Smooth gradient toward enemy escorts (or battle center near friendly capitals)
       var cTarget = null, cMin = Infinity;
       var escorts = ctx.enemyDDs.concat(ctx.enemyCruisers);
       var cPool = escorts.length ? escorts : ctx.enemyCaps;
@@ -1195,7 +1208,6 @@
           s += 18;
         }
       }
-      // Stay near friendly capitals to combine fire and screen against DDs
       if (ctx.friendlyCaps.length) {
         var dCapC = Infinity;
         for (var k = 0; k < ctx.friendlyCaps.length; k++) {
@@ -1207,34 +1219,31 @@
       }
 
     } else if (ctx.type === 'destroyer') {
-      // If disrupted: pull outside enemy capital range (>4 day, >2 night) to auto-clear disrupted in Cleanup!
       if (ctx.unit.disrupted) {
         var safeRange = ctx.isNight ? 2 : 4;
         if (nearestCapDist > safeRange) s += 55;
         else s += nearestCapDist * 14;
       } else {
-        // Healthy destroyer: aggressively hunt enemy capitals for lethal torpedo runs!
         var prey = nearestCap || nearestEnemy;
         if (prey) {
           var pd = D.hexDist(pos, prey);
           if (pd === 0) {
-            s -= 35; // don't sit on top of enemy, sit adjacent facing them!
+            s -= 35;
           } else if (pd === 1) {
             var bowOn = safeArc(pos, prey) === 'bow';
             s += bowOn ? (ctx.isMain ? 75 : 55) : 18;
           } else {
-            s -= pd * 19; // STRONG continuous closing gradient from any distance!
+            s -= pd * 19;
             s += facingAlignment(pos, sim.facing, prey) * 13;
           }
         }
-        // Mild survival check against enemy cruisers/capitals in REACT_MOVE
         if (!ctx.isMain) {
           for (var e3 = 0; e3 < enemies.length; e3++) {
             var en3 = enemies[e3];
             if (en3.type === 'destroyer') continue;
             var d3 = D.hexDist(pos, en3);
             if (d3 <= 2) {
-              var e3s = this._estimateShot(en3, en3.stats, pos, ctx.myStats, ctx.isNight, ctx.mistSet, ctx.mistHexes);
+              var e3s = this._estimateShot(en3, en3.stats, pos, ctx.myStats, ctx.isNight, ctx.mistSet, ctx.mistHexes, losCache);
               if (e3s.ok) s -= e3s.hitChance * 24;
             }
           }
@@ -1242,12 +1251,12 @@
       }
     }
 
-    // Keep ships away from dead map corners unless retreating
     if (!ctx.retreatActive && (sim.col === 0 || sim.col === 14 || sim.row === 0 || sim.row >= 11)) {
       s -= 4;
     }
 
-    return s;
+    if (ctx.posEvalCache) ctx.posEvalCache[poseKey] = s;
+    return dynamicScore + s;
   };
 
   return JutlandAI;

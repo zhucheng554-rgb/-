@@ -857,10 +857,23 @@
    * Includes in-bounds blocked hexes (their polygons still block LOS).
    */
   JutlandEngine.prototype.getMistHexSet = function () {
-    var set = new Set();
     var st = this.state;
-    for (var i = 0; i < st.mistMarkers.length; i++) {
-      var m = st.mistMarkers[i];
+    var markers = st.mistMarkers;
+    var n = markers ? markers.length : 0;
+    if (n === 0) {
+      if (!this._emptyMistSet) this._emptyMistSet = new Set();
+      return this._emptyMistSet;
+    }
+    var sig = '';
+    for (var s = 0; s < n; s++) {
+      sig += markers[s].col + ',' + markers[s].row + ';';
+    }
+    if (this._mistCacheSig === sig && this._mistCacheSet) {
+      return this._mistCacheSet;
+    }
+    var set = new Set();
+    for (var i = 0; i < n; i++) {
+      var m = markers[i];
       for (var c = m.col - 1; c <= m.col + 1; c++) {
         for (var r = m.row - 1; r <= m.row + 1; r++) {
           if (!inBounds(c, r)) continue;
@@ -870,6 +883,8 @@
         }
       }
     }
+    this._mistCacheSig = sig;
+    this._mistCacheSet = set;
     return set;
   };
 
